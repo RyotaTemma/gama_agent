@@ -34,11 +34,14 @@ GAMA関連の作業を、このリポジトリの知識基盤(Index・知識カ�
 
 ### 2.5 検証ゲート(GAMLを書いた・直したら必ず)
 
-1. `bash tools/validate_gaml.sh <file>` — L1コンパイル検証(約20秒)。**FAILのまま完成報告禁止**
-2. モデルに `headless_check`(type: batch、displayなし、until:で必ず停止)を追加し、
-   `bash tools/run_gaml.sh <file> headless_check` — L2実行検証。`[L2]` 出力で挙動も確認
+1. `python3 tools/gama_lint.py <file>` — L1コンパイル検証。**行番号付きで全エラーが出る**
+   (初回のみ約20秒でサーバー自動起動、以降は約0.2秒)。**FAILのまま完成報告禁止**
+2. モデルに `headless_check`(type: batch keep_seed: true、displayなし、until:で必ず停止)
+   + globalに `float seed <- 42.0;` と `abort { }` でのL2-ASSERT自己検査を追加し、
+   `bash tools/run_gaml.sh <file> headless_check` — L2実行検証(約30秒)。
+   L2-ASSERT-FAILがあれば自動でFAIL。`[L2]` 出力で挙動も目視確認
 3. 定型コードとトラブル対応は `docs/headless-guide.md` 参照。
-   注意: 1回約20秒かかるので修正をまとめてから検証。type: gui はヘッドレス実行不可(ハング)
+   注意: type: gui のexperimentはヘッドレス実行不可(ハング)。L2修正はまとめてから検証
 
 ### 3. 作業後(毎回必ず)
 

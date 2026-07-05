@@ -75,8 +75,9 @@ GAMA 2025.6.4本体(`/Applications/Gama 2.app`)を使ったヘッドレス検証
 エージェントはGAMLを書いたら必ずこれを通してから完成報告する(詳細: [docs/headless-guide.md](docs/headless-guide.md))。
 
 ```bash
-bash tools/validate_gaml.sh <model.gaml>              # L1: コンパイル検証(約20秒)
-bash tools/run_gaml.sh <model.gaml> headless_check    # L2: 実行検証(要batch experiment)
+python3 tools/gama_lint.py <model.gaml>               # L1: lint(行番号付きエラー。常駐時0.2秒)
+bash tools/run_gaml.sh <model.gaml> headless_check    # L2: 実行検証+アサーション機械判定
+bash tools/validate_gaml.sh <model.gaml>              # L1のフォールバック(合否のみ・毎回20秒)
 ```
 
 ## 重要な規律

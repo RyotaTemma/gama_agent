@@ -18,6 +18,9 @@
 model Dorokei
 
 global {
+	// 乱数シード固定(再現性のため。公式イディオム: Drive Random.gaml)。GUIのparameterで変更可
+	float seed <- 42.0;
+
 	// --- パラメータ (experimentから操作可能) ---
 	int nb_thieves_init <- 10;
 	int nb_cops_init <- 4;
@@ -66,6 +69,28 @@ global {
 			do pause;
 		}
 	}
+
+	// L2機械判定: シミュレーション終了時に必ず実行される abort ブロック(公式機能:
+	// Issue 3649.gaml)で自己検査する。run_gaml.sh は L2-ASSERT-FAIL 行を検出するとFAILを返す
+	abort {
+		if (headless_mode) {
+			if (total_catches > 0) {
+				write "L2-ASSERT-OK: 逮捕が発生している (catches=" + total_catches + ")";
+			} else {
+				write "L2-ASSERT-FAIL: 逮捕が1件も発生していない(追跡が成立していない疑い)";
+			}
+			if (nb_jailed + nb_free = nb_thieves_init) {
+				write "L2-ASSERT-OK: 人数保存則 (jailed+free=" + nb_thieves_init + ")";
+			} else {
+				write "L2-ASSERT-FAIL: 人数保存則違反 (jailed=" + nb_jailed + " free=" + nb_free + ")";
+			}
+			if (total_jailbreaks = 0 or total_catches >= total_jailbreaks) {
+				write "L2-ASSERT-OK: 脱獄回数が逮捕数を超えていない";
+			} else {
+				write "L2-ASSERT-FAIL: 脱獄回数(" + total_jailbreaks + ")が逮捕数(" + total_catches + ")を超過";
+			}
+		}
+	}
 }
 
 // 牢屋: 描画専用の静的エージェント
@@ -105,8 +130,11 @@ species thief skills: [moving] {
 	}
 
 	// 脱獄: 自由な泥棒が牢屋に触れたら、収監中の全員を解放
+	// 注意: nb_jailed(update:はサイクル1回更新)ではなく実時点のcountで判定する。
+	// 同一サイクル内で2人が牢屋に触れると、キャッシュ値では脱獄を二重カウントするため
+	// (L2アサーションが検出した実バグ: FL-20260706-05)
 	reflex jailbreak when: !jailed and (self.location distance_to jail_center < rescue_distance)
-			and nb_jailed > 0 {
+			and !empty(thief where (each.jailed)) {
 		ask thief where (each.jailed) {
 			jailed <- false;
 			// 牢屋の外へ散る
@@ -158,7 +186,8 @@ species cop skills: [moving] {
 // ヘッドレスL2検証用: displayを持たないbatch experiment。
 // 300サイクル(または全員逮捕)まで1回だけ実行し、[L2]行をコンソールに出す。
 // 実行: bash tools/run_gaml.sh workspace/Dorokei.gaml headless_check
-experiment headless_check type: batch until: (cycle >= 300) or (nb_jailed = nb_thieves_init) {
+// keep_seed: true でglobalのseed(42.0)を尊重し、実行ごとの再現性を確保する
+experiment headless_check type: batch keep_seed: true until: (cycle >= 300) or (nb_jailed = nb_thieves_init) {
 	init {
 		headless_mode <- true;
 	}
@@ -173,6 +202,7 @@ experiment dorokei type: gui {
 	parameter "逮捕距離" var: catch_distance min: 0.5 max: 5.0 category: "ルール";
 	parameter "脱獄タッチ距離" var: rescue_distance min: 1.0 max: 10.0 category: "ルール";
 	parameter "救出に向かう確率/step" var: rescue_proba min: 0.0 max: 0.2 category: "ルール";
+	parameter "乱数シード(再現用)" var: seed category: "初期設定";
 
 	output {
 		// KC-003: species描画用とchart用でdisplayを分けるのが公式の通例

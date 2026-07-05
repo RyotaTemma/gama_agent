@@ -87,8 +87,11 @@ RUNTIME_ERRORS=$(grep -iE "exception|error in|GamaRuntimeException|java\.lang\."
 	| grep -viE "loaded in|done in|built in|error_log|enable" | head -10)
 
 echo "--- モデルからの出力(write文) ---"
-grep -aE "^\[|ゲーム終了|^GAMA.*simulation|Simulation.*duration" "$LOG" | head -40
+grep -aE "^\[|ゲーム終了|L2-ASSERT|^GAMA.*simulation|Simulation.*duration" "$LOG" | head -40
 echo "---------------------------------"
+
+ASSERT_FAILS=$(grep -ac "L2-ASSERT-FAIL" "$LOG")
+ASSERT_OKS=$(grep -ac "L2-ASSERT-OK" "$LOG")
 
 if [ -n "$RUNTIME_ERRORS" ]; then
 	echo "FAIL: 実行時エラーを検出 (L2不合格)"
@@ -100,9 +103,17 @@ elif [ "$RC" -ne 0 ]; then
 	echo "FAIL: 異常終了 (exit=$RC)。ログ: $LOG"
 	rm -rf "$WS"
 	exit 1
+elif [ "$ASSERT_FAILS" -gt 0 ]; then
+	echo "FAIL: 挙動アサーション失敗 ${ASSERT_FAILS}件 (L2完走したが挙動が不正 = L3不合格)"
+	echo "  完全なログ: $LOG"
+	rm -rf "$WS"
+	exit 1
 else
-	echo "PASS: 完走・実行時エラーなし (L2クリア)"
-	echo "  ※L2は「数ステップ動く」ことの確認。挙動の正しさ(L3)は上記のwrite出力で判断すること。"
+	echo "PASS: 完走・実行時エラーなし (L2クリア / アサーションOK ${ASSERT_OKS}件)"
+	if [ "$ASSERT_OKS" -eq 0 ]; then
+		echo "  ※このモデルには L2-ASSERT が無い。abortブロックでの自己検査追加を推奨"
+		echo "    (定型: docs/headless-guide.md)。挙動の正しさは上記write出力で目視判断すること。"
+	fi
 	rm -rf "$WS" "$LOG"
 	exit 0
 fi

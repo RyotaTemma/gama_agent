@@ -7,17 +7,21 @@
 - 2026-07-06 午前: 公式モデル452ファイル取り込み・全9カードverified化
 - 2026-07-06 午前: 検証パイプライン確立。初のL2検証済みモデル(ドロケイ)完成
 
-## 検証パイプライン(新設)
+## 検証パイプライン
 
 ```bash
-bash tools/validate_gaml.sh <model.gaml>            # L1: コンパイル合否(約20秒)
-bash tools/run_gaml.sh <model.gaml> headless_check  # L2: 実行+[L2]出力で挙動観測
+python3 tools/gama_lint.py <model.gaml>             # L1: 行番号付きlint(常駐時0.2秒)
+bash tools/run_gaml.sh <model.gaml> headless_check  # L2: 実行+アサーション機械判定+再現性
 ```
 
+- **lintは本物**: GAMAサーバー常駐(WebSocket)経由で、行番号・メッセージ・エラーコード付き。
+  初回のみ約20秒(自動起動)、以降0.2秒。`--stop`で停止
+- **L2は機械判定**: モデルのabortブロックにL2-ASSERTを書けば、FAILを自動検出。
+  シード固定(seed 42 + keep_seed)で2回実行が完全一致する再現性も確保
 - ガイド: docs/headless-guide.md(どのLLMエージェントでもこれを読めば検証できる)
 - 規律: L1未実施のコードを「できた」と報告するのは禁止(system-prompt絶対規律6)
-- 実績: ドロケイでcatch予約語エラー(L1で検出)と警察が遅くて逮捕0件の挙動バグ
-  (L2の[L2]出力で検出)を発見・修正。逮捕・収監・全員脱獄の3挙動を確認済み
+- 実績: catch予約語(L1)、警察が遅く逮捕0件(L2観測)、update:変数の鮮度バグによる
+  脱獄二重カウント(L2アサーション)の3バグを検出・修正
 
 ## ✅ 現在の状態
 

@@ -10,20 +10,28 @@
 - 1回の実行に**最低20秒**かかる(JVM+全プラグインのコールドブート)。連続で何度も叩かず、
   修正をまとめてから検証する
 
-## L1: コンパイル検証 (lintに相当)
+## L1: コンパイル検証 (lint) — まずこれを使う
 
 ```bash
-bash tools/validate_gaml.sh <model.gaml>
-# PASS: ... コンパイル成功 (L1クリア)    → exit 0
-# FAIL: ... コンパイルエラーあり          → exit 1
+python3 tools/gama_lint.py <model.gaml>
+# PASS: ... コンパイル成功 (L1クリア)                     → exit 0
+# FAIL: ... コンパイルエラー N件
+#   <file>:<行番号>: <エラーメッセージ>  [エラーコード]    → exit 1
 ```
 
-- 所要 約20秒
-- **エラーの行番号・内容は出ない**(GAMAヘッドレスの仕様)。FAILしたら:
-  1. `docs/error-taxonomy.md` で分類の当たりを付ける
-  2. 怪しい構文を `knowledge/source/` の公式コーパスとgrepで突き合わせる
-     (実例: `reflex catch` → catchは予約語だった。FL-20260706-03)
-  3. 直したら再度L1
+- **行番号・メッセージ・エラーコード付き**で全エラーが出る(本物のlint)
+- 所要: 初回のみ約20秒(GAMAサーバー自動起動)、**2回目以降は約0.2秒**。
+  サーバーは常駐する。明示的に止めたいときは `python3 tools/gama_lint.py --stop`
+- `--json` でJSON出力(機械処理用)
+- 仕組み: GAMAサーバー(`gama-headless.sh -socket`)にWebSocketで接続し、
+  実在しないexperiment名でloadを送る。コンパイルエラーなら構造化エラー配列が、
+  成功なら「experimentが無い」応答が返る(詳細はgama_lint.py冒頭のdocstring)
+
+### フォールバック(Pythonやサーバーに問題があるとき)
+
+```bash
+bash tools/validate_gaml.sh <model.gaml>   # 合否のみ・毎回約20秒・エラー箇所は出ない
+```
 
 ## L2: 実行検証 (数百サイクル走らせて挙動を観測)
 
@@ -38,25 +46,37 @@ bash tools/run_gaml.sh <model.gaml> <batch実験名> [timeout秒(既定120)]
   ツール側で拒否される)。モデルに**L2専用のbatch experimentを追加**すること:
 
 ```gaml
-// L2検証用の定型: displayなし、until:で必ず止まる、進捗をwriteで出す
-experiment headless_check type: batch until: (cycle >= 300) or (<終了条件>) {
+// L2検証用の定型: displayなし、until:で必ず止まる、keep_seedで再現性を確保
+experiment headless_check type: batch keep_seed: true until: (cycle >= 300) or (<終了条件>) {
 	init { headless_mode <- true; }
 }
 ```
 
 ```gaml
-// globalに置く定型: 観測用フラグとレポート
+// globalに置く定型: シード固定・観測レポート・終了時の自己検査
+float seed <- 42.0;        // 乱数シード固定(keep_seed: trueと併用で毎回同一結果)
 bool headless_mode <- false;
+
 reflex headless_report when: headless_mode and every(50 #cycle) {
 	write "[L2] cycle=" + cycle + " <観測したい値をここに>";
+}
+
+// abortブロックはシミュレーション終了時に必ず実行される(公式機能)。
+// L2-ASSERT-FAIL 行があると run_gaml.sh が自動でFAILを返す(機械判定)
+abort {
+	if (headless_mode) {
+		if (<満たすべき条件>) { write "L2-ASSERT-OK: <説明>"; }
+		else { write "L2-ASSERT-FAIL: <何が期待と違うか>"; }
+	}
 }
 // 注意: `do pause` はheadless_mode時に実行しないこと(ハング要因)
 ```
 
-- run_gaml.sh は `[L2]` で始まるwrite出力を表示する。**PASSは「クラッシュしない」ことしか
-  保証しない。** 出力の数値が意図通りに変化しているか(L3)を必ず目で確認すること。
-  実例: ドロケイ初版はL2 PASSだが300サイクルで逮捕0件 → 警察が泥棒より遅い設計ミスを
-  この出力から発見した(FL-20260706-04)
+- run_gaml.sh は `[L2]` write出力と `L2-ASSERT-OK/FAIL` を表示し、**FAILが1件でもあれば
+  終了コード1を返す**(機械判定)。アサーションが無いモデルではPASSは「クラッシュしない」
+  ことしか保証しないため、abortブロックの自己検査を必ず書くこと。
+  実例: ドロケイで「警察が遅く逮捕0件」(FL-20260706-04)と「脱獄の二重カウント」
+  (update:変数の鮮度バグ、FL-20260706-05)をこの仕組みが検出した
 
 ## 完了報告の規律
 

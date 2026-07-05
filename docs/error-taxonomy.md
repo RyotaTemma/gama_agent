@@ -256,3 +256,18 @@ GAMLパーサ/コンパイラの段階で検出される、文法規則違反。
    - `docs/architecture.md` 第8節の方針に従い、Error Taxonomy改訂は Fable(設計変更相当)に委任するか、少なくともOpus以上でレビューしてからマージする。
 4. **エラーメッセージの実文言が判明した場合**: 該当エントリの「エラーメッセージ(推定)」を実際の文言に置き換え、末尾の「(推定)」表記を削除し、根拠となった `FL-YYYYMMDD-NN` を追記する。この更新は知識の `hypothesis → verified` 相当の扱いとして、`memory/lessons/` にも一言記録することが望ましい。
 5. **分類コードは変更・欠番の再利用をしない**: 一度発行した `E-<CAT>-<NN>` は、内容が誤りと判明しても削除せず「非推奨」注記を追記して残す(知識カードの `deprecated` 運用に準ずる)。番号の欠番は詰めない。
+
+---
+
+## 実文言の収集記録 (GAMA 2025.6.4 実測)
+
+tools/gama_lint.py の導入(SC-20260706-03)により、実際のエラーメッセージが
+行番号・エラーコード付きで取得できるようになった。確認済みの実文言:
+
+| 分類 | GAMA内部コード | 実際のメッセージ(原文) | 根拠 |
+|---|---|---|---|
+| E-SYN(予約語誤用) | `gaml.general.issue` | `Syntax errors: XtextSyntaxDiagnostic: null:<行> Symbol 'reflex' seems to be incomplete or misplaced` (reflex名にcatchを使用した際) | FL-20260706-03 |
+| E-REF(未定義変数) | `gaml.unknown.var.issue` | `<名前> is not defined or accessible in this context. Check its name or declare it` | SC-20260706-03の実証テスト |
+
+今後、lintがFAILするたびにこの表へ実文言を追記していく(上記「新カテゴリ・新コードの追加手順」4項)。
+GAMAの内部コード(`gaml.*.issue`)は本taxonomyのE-xxxと併記して対応付けを蓄積する。
