@@ -92,8 +92,8 @@ gama_agent/
 └── .claude/skills/gaml/    # Claude Code用スキル
 ```
 
-## 既知の制限 (v0.1)
+## 既知の制限
 
-- **Indexerは正規表現ベース**。ネストしたブロックや複数行宣言で誤検出しうる(詳細は tools/index_gaml.py 冒頭)。正式なparserへの置換はv0.2以降の課題
+- **Indexerは正規表現ベース**(v0.2: .gaml/.experiment対応、キーワードは実コーパス頻度で選定)。ネストしたブロックや複数行宣言で誤検出しうる(詳細は tools/index_gaml.py 冒頭)。正式なparserへの置換は将来課題
 - **GAMA実行との自動連携は無い**。検証はGAMA Editor/headlessでの手動実行(手順は validation-protocol.md)
-- 初期知識カードは少数で、全て hypothesis。運用しながら育てる設計
+- 知識カードKC-001〜009は公式コード逐語抜粋によりverified。ただし実行時挙動(reflex実行順等)の一部は未検証のままカード内に明記。コーパスの実態は [knowledge/CORPUS_NOTES.md](knowledge/CORPUS_NOTES.md) 参照

@@ -14,6 +14,7 @@
 |---|---|---|
 | `knowledge/index/models_index.json` | 公式モデルのIndex | `python3 tools/search_index.py <query>` で検索 |
 | `knowledge/source/` | GAMA公式モデル群(Library/Test/Plugin) | Indexでヒットしたファイルを直接読む |
+| `knowledge/CORPUS_NOTES.md` | コーパスの規模・頻出構文・領域別の置き場 | 検索の当たり付けに最初に見る |
 | `knowledge/cards/` | 知識カード(KC-xxx) | 作業前に関連カードを読む |
 | `memory/` | 失敗(FL)・成功(SC)・教訓(LS)の記録 | 同型の過去事例を検索する |
 | `docs/error-taxonomy.md` | エラー分類(E-xxx) | デバッグ時の分類に使う |

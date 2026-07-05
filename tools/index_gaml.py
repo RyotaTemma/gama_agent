@@ -38,7 +38,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 GAMA_VERSION = "2025.6.4"
-INDEXER_VERSION = "0.1"
+INDEXER_VERSION = "0.2"  # 0.2: .experiment対応 + キーワードを実コーパス頻度で拡張
 
 # GAML頻出キーワードの既知リスト (ファイル全体から出現有無を収集する)
 KNOWN_KEYWORDS = [
@@ -76,6 +76,43 @@ KNOWN_KEYWORDS = [
     "field",
     "point",
     "geometry",
+    # --- 公式コーパス452モデルの実出現頻度に基づき追加 (v0.2) ---
+    "parameter",      # 159ファイル: experimentのGUIパラメータ
+    "chart",          # 71: 出力チャート
+    "monitor",        # 27: 出力モニタ
+    "die",            # 90: エージェント消滅
+    "one_of",         # 95: ランダム選択
+    "rnd",            # 142: 乱数
+    "flip",           # 59: 確率分岐
+    "shuffle",        # 31
+    "at_distance",    # 31: 空間クエリ
+    "closest_to",     # 空間クエリ
+    "neighbors_at",
+    "update",         # 82: 変数の自動更新facet
+    "permanent",      # batch中の永続出力
+    "user_command",   # 20: ユーザー操作
+    "equation",       # 20: ODE
+    "solve",          # 20: ODE
+    "image_file",     # 43
+    "grid_file",
+    "osm_file",
+    "pause",          # 51
+    "capture",        # マイクロ種
+    "release",
+    # batch探索メソッド
+    "exhaustive",
+    "genetic",
+    "hill_climbing",
+    "pso",
+    "tabu",
+    # BDIアーキテクチャ (simple_bdi)
+    "plan",
+    "perceive",
+    "belief",
+    "desire",
+    "intention",
+    "emotion",
+    "norm",
 ]
 
 # --- 正規表現パターン ------------------------------------------------------

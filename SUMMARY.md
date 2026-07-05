@@ -1,62 +1,50 @@
-# SUMMARY — 2026-07-06 夜間構築の成果報告
+# SUMMARY — 構築と洗練の記録
 
-**GAMA Agent基盤 v0.1 は完成し、リポジトリとして使える状態です。**
-構築時間: 01:42〜02:10頃 / 対象: GAMA Platform 2025.6.4
+**GAMA Agent基盤は実データで洗練済みの状態です。** 対象: GAMA Platform 2025.6.4
 
-## ✅ できたこと
+- 2026-07-06 深夜: v0.1構築(設計・プロンプト・ツール・初期カード)
+- 2026-07-06 午前: 公式モデル452ファイルを取り込み、実コードでエージェントを洗練
 
-### 1. リポジトリ一式 (git初期化済み)
-全体像は [README.md](README.md)、設計と規約は [docs/architecture.md](docs/architecture.md) から辿れます。
+## ✅ 現在の状態
 
-| 成果物 | 場所 | 状態 |
-|---|---|---|
-| 全体設計・規約(ID体系/信頼度3値/Index契約) | docs/architecture.md | 完成 |
-| README(セットアップ・日常の使い方) | README.md | 完成 |
-| System Prompt(絶対規律5箇条入り) | prompts/system-prompt.md | 完成 |
-| 生成・デバッグ・レビュー用Prompt | prompts/generate/debug/review.md | 完成・検収済み |
-| Claude Code用Skill | .claude/skills/gaml/SKILL.md | 完成 |
-| Memory設計+テンプレート3種+INDEX | docs/memory-design.md, memory/ | 完成 |
-| Knowledge設計+カードテンプレート | docs/knowledge-design.md, knowledge/cards/ | 完成 |
-| Error Taxonomy(6カテゴリ30コード) | docs/error-taxonomy.md | 完成(文言はhypothesis) |
-| Validation Protocol(L0〜L3) | docs/validation-protocol.md | 完成 |
-| Self-Improvement Loop(日次/週次/月次) | docs/self-improvement-loop.md | 完成 |
-| GAMLIndexer | tools/index_gaml.py | **実データで動作確認済み** |
-| Index検索CLI | tools/search_index.py | **実データで動作確認済み** |
-| 初期知識カード | KC-001〜003 | 公式Wiki裏取り済み・全てhypothesis |
+### 知識基盤(ここが今回の主成果)
 
-### 2. 実データでの動作確認まで完了
+| 項目 | 状態 |
+|---|---|
+| 公式モデルコーパス | **452ファイル**(Library 301 / Plugin 111 / Test 7+33)配置・Index済み |
+| Indexer | v0.2(.gaml/.experiment両対応、キーワードは実頻度で選定)、parse_errors 0 |
+| 知識カード | **KC-001〜009の9枚、全てverified**(公式コード逐語抜粋) |
+| コーパスノート | knowledge/CORPUS_NOTES.md(頻出構文・領域別の置き場) |
+| Memory | SC×1, FL×2, LS×3 — ループ稼働中 |
 
-`knowledge/source/` に既に配置されていた公式Test models 7件(issue回帰テスト)に対し、
-本番Index生成(`knowledge/index/models_index.json`、parse_errors 0件)と検索
-(`python3 tools/search_index.py "save"` → 2件ヒット)をエンドツーエンドで確認済み。
+カードの内訳: 基本骨格(001) / reflex・action(002) / experiment・parameter・display(003) /
+moving skill(004) / grid+diffuse(005) / chart・monitor(006) / batch探索(007) / ODE(008) / BDI(009)
 
-### 3. 自己改善ループの始動
+### 洗練の中身(実コーパスで何が変わったか)
 
-今夜の作業自体を最初のMemoryとして記録済み:
-- `SC-20260706-01`(成功: v0.1構築とIndexer検証)
-- `LS-20260706-01`(教訓: Index結果が不自然でも原本と突き合わせてから直す)
+1. **裏取り調査で捏造を検出**: 初版KC-003の「`experiment type: memorize`」は
+   コーパス419ファイルに1件も存在せず削除(LS-20260706-03)。
+   hypothesisから始めて突き合わせで昇格させる設計が機能した実証
+2. **未検証事項の解消**: 「ネストspecies」の挙動はPredators, Preys and Shelters.gamlの
+   実例(capture/release)で確認。KC-001の未検証フラグを解消
+3. **知らなかったニュアンスの獲得**: action宣言の3等価形式、`do`による返り値破棄呼び出し、
+   min:/max:とamong:の排他使用、display分離の公式慣例、など公式コードからのみ得られる知見
+4. **統計に基づく判断材料**: moving skillが110種で圧倒的主流、experiment typeは
+   gui 401/batch 22/test 30のみ、species継承は少数派(717種中70)等 → CORPUS_NOTES.md
 
-## ⚠️ 未完成・既知のリスク
+## ⚠️ 未検証のまま残っている点(カード内に明記済み)
 
-1. **公式モデルはまだ7件のみ**。`knowledge/source/` のLibrary models/Plugin models配下は
-   空のプレースホルダ構造です(拡張子なしの空ファイルが混在。実体の.gamlはTest models配下の7件だけ)
-2. **Indexerは正規表現ベース**。ネストしたspecies・複数行宣言・文字列内キーワードで誤りうる
-   (詳細: tools/index_gaml.py 冒頭)。大型モデル投入時は最初の数件を目視確認してください
-3. **知識カードは3枚・全てhypothesis**。GAMA 2025.6.4での実行検証はゼロ。
-   Error Taxonomyのエラーメッセージ文言も推定です
-4. **GAMA実行との自動連携なし**。検証はGAMA Editor/headlessでの手動作業
-   (手順: docs/validation-protocol.md)
+- 複数reflexの実行順序(定義順か)/ 同名reflex重複時の挙動
+- display描画順・refresh省略時の挙動
+- `<name>_model` 内部種の生成(コンパイラ内部仕様)
+- 各カードのGAMLコードは公式抜粋ゆえverifiedだが、**GAMA 2025.6.4での実行(L2)は未実施**
 
-## 👉 次にやること (優先順)
+## 👉 次にやること(優先順)
 
-1. **公式モデル本体の配置**: GAMAインストールディレクトリまたはGitHubから
-   Library models / Plugin models の実体を `knowledge/source/` にコピー
-   → `python3 tools/index_gaml.py` で再Index(手順: README「セットアップ」)
-2. **Indexerの精度確認**: 大型モデル数件でIndex結果と原本を突き合わせ(LS-20260706-01参照)。
-   問題があればfailures/に記録
-3. **最初の実戦投入**: 何か1つGAML生成タスクをこの基盤で実行し、
-   validation-protocol.mdのL2まで検証 → 初のverifiedカードを作る
-4. (余力があれば) プレースホルダの空ファイル群を実体と入れ替えるか削除して整理
+1. **初の実戦投入**: GAML生成タスクを1本実行し、GAMA EditorでL2検証まで通す
+   → 実行検証を経た初のカード昇格・SC記録を作る
+2. 上記「未検証のまま残っている点」をGAMA上で確かめ、カードを更新
+3. 運用リズムに乗る: docs/self-improvement-loop.md(日次5分/週次30分/月次1時間)
 
 ## 使い始め方
 
