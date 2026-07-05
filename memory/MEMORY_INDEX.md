@@ -20,7 +20,8 @@
 
 ## failures
 
-（記録なし）
+- [FL-20260706-01] failures | 公式モデル配置がmacOSエイリアスで実体9割欠け、Index7件のみ(resolved) | 関連: LS-20260706-02, SC-20260706-01
+- [FL-20260706-02] failures | Indexerが.gamlのみ対象で.experiment29件を取りこぼし(resolved) | 関連: FL-20260706-01
 
 ## successes
 
@@ -29,3 +30,4 @@
 ## lessons
 
 - [LS-20260706-01] lessons | Index結果が不自然でもバグと即断せず原本の.gamlと突き合わせる | 関連: SC-20260706-01
+- [LS-20260706-02] lessons | データ配置は件数とfileコマンドで実体確認する(エイリアス/拡張子の思い込み対策) | 関連: FL-20260706-01, FL-20260706-02

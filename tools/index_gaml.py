@@ -5,7 +5,8 @@
 用法:
     python tools/index_gaml.py [--source knowledge/source] [--out knowledge/index/models_index.json]
 
-`--source` 以下を再帰的に探索し、見つかった全ての `*.gaml` ファイルを
+`--source` 以下を再帰的に探索し、見つかった全ての `*.gaml` / `*.experiment`
+ファイル (どちらも中身はGAML) を
 **正規表現ベースの軽量解析**で読み取り、`knowledge/index/models_index.json`
 (docs/architecture.md 第5節で定義された契約) に準拠したJSONを出力する。
 
@@ -321,7 +322,12 @@ def build_index(source_dir: Path) -> Dict[str, Any]:
     models: List[Dict[str, Any]] = []
 
     if source_dir.exists():
-        gaml_files = sorted(source_dir.rglob("*.gaml"))
+        # GAMAでは実験・テスト定義が .experiment ファイルに切り出されることがあり、
+        # その中身も GAML である。両方をインデックス対象にする。
+        gaml_files = sorted(
+            p for p in source_dir.rglob("*")
+            if p.suffix in (".gaml", ".experiment") and p.is_file()
+        )
         cwd = Path.cwd()
         for gaml_path in gaml_files:
             try:
