@@ -23,10 +23,12 @@
 - [FL-20260706-01] failures | 公式モデル配置がmacOSエイリアスで実体9割欠け、Index7件のみ(resolved) | 関連: LS-20260706-02, SC-20260706-01
 - [FL-20260706-02] failures | Indexerが.gamlのみ対象で.experiment29件を取りこぼし(resolved) | 関連: FL-20260706-01
 - [FL-20260706-03] failures | ドロケイのreflex catchが予約語衝突でコンパイル失敗、arrestにリネームで解決(resolved) | 関連: LS-20260706-04, KC-002
+- [FL-20260706-04] failures | L2 PASSでも逮捕0件=警察が泥棒より遅い挙動バグ。[L2]定点観測で発見(resolved) | 関連: FL-20260706-03, SC-20260706-02
 
 ## successes
 
 - [SC-20260706-01] successes | 基盤v0.1構築、Indexer→検索を公式テストモデル7件で検証成功 | 関連: KC-001, KC-002, KC-003, LS-20260706-01
+- [SC-20260706-02] successes | 初のL2検証済みモデル(ドロケイ)完成、L1/L2検証パイプライン確立 | 関連: FL-20260706-03, FL-20260706-04, LS-20260706-04, KC-003, KC-007
 
 ## lessons
 

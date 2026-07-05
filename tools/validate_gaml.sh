@@ -41,9 +41,18 @@ if [ ! -f "$HEADLESS" ]; then
 	exit 2
 fi
 
-# experiment名が未指定なら、モデルから最初の experiment 名を拾う
+# experiment名が未指定なら、モデルから gui のexperimentを優先して拾う
+# (-xml はbatch experimentを受け付けないため。type: 省略時のデフォルトはgui)
 if [ -z "$EXP" ]; then
-	EXP=$(grep -oE '\bexperiment[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' "$MODEL" | head -1 | awk '{print $2}')
+	# 行頭アンカー必須: コメント中の"experiment ..."を宣言と誤認しないため
+	EXP=$(grep -E '^[[:space:]]*experiment[[:space:]]+[A-Za-z_"]' "$MODEL" \
+		| grep -vE "type[[:space:]]*:[[:space:]]*(batch|test)" \
+		| head -1 | sed -E 's/^[[:space:]]*experiment[[:space:]]+"?([A-Za-z_][A-Za-z0-9_]*)"?.*/\1/')
+	# guiが無ければ任意のexperimentで代用(コンパイル検証自体は走る)
+	if [ -z "$EXP" ]; then
+		EXP=$(grep -E '^[[:space:]]*experiment[[:space:]]+[A-Za-z_"]' "$MODEL" \
+			| head -1 | sed -E 's/^[[:space:]]*experiment[[:space:]]+"?([A-Za-z_][A-Za-z0-9_]*)"?.*/\1/')
+	fi
 	if [ -z "$EXP" ]; then
 		echo "ERROR: no experiment found in $MODEL (specify one as 2nd arg)" >&2
 		exit 2
@@ -52,8 +61,8 @@ fi
 
 MODEL_ABS=$(cd "$(dirname "$MODEL")" && pwd)/$(basename "$MODEL")
 WS=$(mktemp -d /tmp/gama_validate_ws.XXXXXX)
-XML_OUT=$(mktemp /tmp/gama_validate.XXXXXX.xml)
-LOG=$(mktemp /tmp/gama_validate.XXXXXX.log)
+XML_OUT=$(mktemp /tmp/gama_validate_xml.XXXXXX)
+LOG=$(mktemp /tmp/gama_validate_log.XXXXXX)
 
 # ヘッドレスはCWD依存があるため headless ディレクトリで実行する
 ( cd "$GAMA_APP/Contents/headless" && bash ./gama-headless.sh -ws "$WS" -xml "$EXP" "$MODEL_ABS" "$XML_OUT" ) \
@@ -65,8 +74,15 @@ if grep -q "didn't compile" "$LOG"; then
 	echo "  ログ: $LOG"
 	rm -rf "$WS" "$XML_OUT"
 	exit 1
-elif [ -f "$XML_OUT" ] && [ -s "$XML_OUT" ]; then
+elif [ -s "$XML_OUT" ]; then
 	echo "PASS: $MODEL (experiment: $EXP) — コンパイル成功 (L1クリア)"
+	rm -rf "$WS" "$XML_OUT" "$LOG"
+	exit 0
+elif grep -q "generate an empty XML" "$LOG"; then
+	# batch/test experimentを-xmlに渡すとXML生成は拒否されるが、
+	# その段階に到達している時点でコンパイル自体は成功している
+	echo "PASS: $MODEL (experiment: $EXP) — コンパイル成功 (L1クリア)"
+	echo "  (注: '$EXP' はbatch/test experimentのためXMLは未生成。L1判定には影響なし)"
 	rm -rf "$WS" "$XML_OUT" "$LOG"
 	exit 0
 else

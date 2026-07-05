@@ -109,8 +109,17 @@ bash tools/validate_gaml.sh workspace/Dorokei.gaml
   `type: batch` または `type: test` の experiment を別途用意し、モニター/出力のみを取得する**こと。
 - 1回の起動に約20秒(JVM+全プラグインのコールドブート)。検証は都度叩かずまとめて回す。
 
-**現状の到達点**: L1は `validate_gaml.sh` で自動化済み。L2/L3の自動化(表示なしexperimentでの
-実行と出力パース)は今後の課題。GUI experimentの挙動確認は3.1〜3.3の手動GUI手順で行う。
+**L2も自動化済み**: `tools/run_gaml.sh <model.gaml> <batch実験名> [timeout秒]` を用意した。
+displayを持たない `type: batch` のexperiment(慣例名: `headless_check`)をモデルに追加すれば、
+数百サイクルの実行・実行時エラー検出・`[L2]` write出力による挙動観測までフォルダ内で完結する。
+GUI experimentを渡すとツール側で拒否する(ハング防止)。タイムアウト時は自動で強制終了する。
+定型コード・運用の詳細は **`docs/headless-guide.md`** を参照。
+
+実績(2026-07-06): ドロケイモデル(workspace/Dorokei.gaml)でL1→L2を完走。L2の`[L2]`出力から
+「警察が泥棒より遅く300サイクルで逮捕0件」という挙動バグを検出・修正できた(FL-20260706-04)。
+L2 PASSは「クラッシュしない」ことの確認であり、挙動の正しさは`[L2]`出力の目視かGUI(L3)で判断する。
+
+**残る手動領域**: GUI display の見た目確認、および長時間・大規模実行の性能確認は3.1〜3.3の手動手順で行う。
 
 ---
 

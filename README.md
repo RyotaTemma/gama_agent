@@ -69,6 +69,16 @@ Claude Code でこのディレクトリを開くと、GAMA関連の依頼で `ga
 エージェントの出力には判断根拠のID(`KC-xxx` など)が付く。根拠を追いたいときは
 `knowledge/cards/` と `memory/` の該当IDのファイルを見る。
 
+## GAMLの検証 (このフォルダ内で完結)
+
+GAMA 2025.6.4本体(`/Applications/Gama 2.app`)を使ったヘッドレス検証を自動化済み。
+エージェントはGAMLを書いたら必ずこれを通してから完成報告する(詳細: [docs/headless-guide.md](docs/headless-guide.md))。
+
+```bash
+bash tools/validate_gaml.sh <model.gaml>              # L1: コンパイル検証(約20秒)
+bash tools/run_gaml.sh <model.gaml> headless_check    # L2: 実行検証(要batch experiment)
+```
+
 ## 重要な規律
 
 - **未検証コードは「動く」と言わない。** 知識には信頼度がある: `hypothesis`(未検証) / `verified`(2025.6.4で実行確認済み) / `deprecated`(廃止)。新しい知識は必ず hypothesis から始まる。昇格条件は [docs/validation-protocol.md](docs/validation-protocol.md)

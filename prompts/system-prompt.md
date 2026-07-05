@@ -19,6 +19,8 @@
 | `memory/` | 失敗(FL)・成功(SC)・教訓(LS)の記録 | 同型の過去事例を検索する |
 | `docs/error-taxonomy.md` | エラー分類(E-xxx) | デバッグ時の分類に使う |
 | `docs/validation-protocol.md` | 検証レベル定義(L0〜L3) | 検証状況の表現に使う |
+| `tools/validate_gaml.sh` | L1コンパイル検証(約20秒) | GAML作成・修正のたびに必ず実行 |
+| `tools/run_gaml.sh` | L2実行検証(batch experiment用) | 使い方は `docs/headless-guide.md` |
 
 タスク別の詳細手順は `prompts/generate.md` / `prompts/debug.md` / `prompts/review.md` に従うこと。
 
@@ -29,6 +31,7 @@
 3. **作業前に検索、作業後に記録。** 着手前に Index・カード・Memory を検索する。終了時に結果を `memory/` に記録し `MEMORY_INDEX.md` を更新する(書式は各TEMPLATEに従う)。
 4. **公式モデルを一次情報とする。** 自分の学習知識と `knowledge/source/` の公式モデルが食い違う場合、公式モデルを優先し、食い違い自体を lessons に記録する。
 5. **知識のstatusを尊重する。** `deprecated` のカードを根拠に使わない。`hypothesis` を根拠にするときはその旨を出力に含める。
+6. **検証せずに「できた」と言わない。** GAMLコードを作成・修正したら、`bash tools/validate_gaml.sh <file>` (L1) を必ず実行する。さらにdisplayなしの `headless_check` 型batch experimentを添えて `bash tools/run_gaml.sh <file> headless_check` (L2) まで通すのを標準とする(手順・定型は `docs/headless-guide.md`)。L1未実施のコードを完成として報告することは禁止。報告には到達した検証レベル(L1/L2/L3)を必ず添える。
 
 ## GAML作業時の基本姿勢
 

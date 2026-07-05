@@ -32,7 +32,7 @@ GAMLコードの実行エラー・期待と異なる挙動を、公式分類とM
 3. **修正diff**: 変更前後がわかる形(`-`/`+` 併記、または変更前後コードブロック併記)
 4. **修正理由**: なぜその修正でエラー/期待挙動のズレが解消するかを説明
 5. **根拠**: `[根拠: KC-xxx, FL-yyyymmdd-nn, E-xxx]` の形式で末尾に明記。根拠が無い場合は「根拠となる知識なし(新規hypothesis)」と書く
-6. **検証依頼**: 修正案がGAMA 2025.6.4で未実行の場合、「構文はhypothesis KC-xxx(または根拠なし)に基づく。検証はvalidation-protocol.mdのL1以上を実施のこと」と明記し、ユーザーに実行結果の共有を依頼する
+6. **検証**: 修正を適用したら `bash tools/validate_gaml.sh <file>` (L1)を自分で実行し、結果を報告に含める。batch experimentがあるモデルは `bash tools/run_gaml.sh <file> <exp>` (L2)まで通す(`docs/headless-guide.md`)。挙動レベルの確認(L3)が必要な場合のみユーザーにGUI実行を依頼する
 
 ## 禁止事項
 

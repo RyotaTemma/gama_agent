@@ -7,11 +7,13 @@
 * Author: gama_agent (generated 2026-07-06)
 * Tags: dorokei, pursuit, toy model
 *
-* 検証状況: L1 PASS (2026-07-06, GAMA 2025.6.4ヘッドレスでコンパイル成功)。
-*   構文は knowledge/cards/ KC-001〜004, KC-006 の公式抜粋パターンに基づく。
-*   ただしL2(実行)以上は未確認 — GUI experimentのヘッドレス実行はハングするため、
-*   実挙動の確認はGAMA GUIでの手動実行、または表示なしのbatch/test experiment追加で行う。
-*   コンパイルが通ること = 意図通り動くこと、ではない点に注意。
+* 検証状況: L2 PASS (2026-07-06, GAMA 2025.6.4ヘッドレス、experiment headless_check)。
+*   300サイクル完走・実行時エラーなし。[L2]出力で逮捕(5件)・収監・全員脱獄(2回)の
+*   3挙動すべてを確認済み(L3相当の根拠あり)。GUI displayの見た目のみ未確認。
+*   検証コマンド: bash tools/validate_gaml.sh workspace/Dorokei.gaml
+*                bash tools/run_gaml.sh workspace/Dorokei.gaml headless_check
+*   初版からの修正: (1) reflex catch→arrest (catchは予約語, FL-20260706-03)
+*                  (2) cop_speed 1.0→1.5 (泥棒より遅いと永遠に捕まらない, FL-20260706-04)
 */
 model Dorokei
 
@@ -19,8 +21,9 @@ global {
 	// --- パラメータ (experimentから操作可能) ---
 	int nb_thieves_init <- 10;
 	int nb_cops_init <- 4;
+	// 警察は泥棒よりわずかに速くする(逆だと永遠に捕まらないことをL2検証で確認済み)
 	float thief_speed <- 1.2 #m;
-	float cop_speed <- 1.0 #m;
+	float cop_speed <- 1.5 #m;
 	float perception_distance <- 20.0 #m;  // 互いを視認できる距離
 	float catch_distance <- 1.5 #m;        // 逮捕が成立する距離
 	float rescue_distance <- 3.0 #m;       // 牢屋タッチ(脱獄)が成立する距離
@@ -37,6 +40,9 @@ global {
 	int total_catches <- 0;   // 逮捕の累計
 	int total_jailbreaks <- 0; // 脱獄イベントの累計
 
+	// ヘッドレス(L2検証)モード: trueのとき進捗をコンソールに出し、pauseしない
+	bool headless_mode <- false;
+
 	init {
 		create jail_area number: 1 {
 			shape <- circle(jail_radius) at_location jail_center;
@@ -45,11 +51,20 @@ global {
 		create cop number: nb_cops_init;
 	}
 
+	// ヘッドレス検証用: 50サイクルごとに状態を出力(L2の観測点)
+	reflex headless_report when: headless_mode and every(50 #cycle) {
+		write "[L2] cycle=" + cycle + " jailed=" + nb_jailed + " free=" + nb_free
+			+ " catches=" + total_catches + " jailbreaks=" + total_jailbreaks;
+	}
+
 	// 全員捕まったらゲーム終了
 	reflex end_game when: nb_jailed = nb_thieves_init {
 		write "ゲーム終了: 全泥棒逮捕 (cycle " + cycle + ", 逮捕累計 " + total_catches
 			+ ", 脱獄 " + total_jailbreaks + "回)";
-		do pause;
+		// batch/ヘッドレス実行中のpauseはハング要因になるためGUI時のみ (LS-20260706-04)
+		if (!headless_mode) {
+			do pause;
+		}
 	}
 }
 
@@ -137,6 +152,15 @@ species cop skills: [moving] {
 
 	aspect default {
 		draw triangle(2.0) color: #blue border: #black;
+	}
+}
+
+// ヘッドレスL2検証用: displayを持たないbatch experiment。
+// 300サイクル(または全員逮捕)まで1回だけ実行し、[L2]行をコンソールに出す。
+// 実行: bash tools/run_gaml.sh workspace/Dorokei.gaml headless_check
+experiment headless_check type: batch until: (cycle >= 300) or (nb_jailed = nb_thieves_init) {
+	init {
+		headless_mode <- true;
 	}
 }
 

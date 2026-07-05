@@ -32,6 +32,14 @@ GAMA関連の作業を、このリポジトリの知識基盤(Index・知識カ�
 - 方針が決まった定型的なGAML編集・Memory記録の追記 → **Sonnetサブエージェント**
 - 生成方針の判断・レビューの最終判定・知識カードの昇格/廃止 → **メインモデル**
 
+### 2.5 検証ゲート(GAMLを書いた・直したら必ず)
+
+1. `bash tools/validate_gaml.sh <file>` — L1コンパイル検証(約20秒)。**FAILのまま完成報告禁止**
+2. モデルに `headless_check`(type: batch、displayなし、until:で必ず停止)を追加し、
+   `bash tools/run_gaml.sh <file> headless_check` — L2実行検証。`[L2]` 出力で挙動も確認
+3. 定型コードとトラブル対応は `docs/headless-guide.md` 参照。
+   注意: 1回約20秒かかるので修正をまとめてから検証。type: gui はヘッドレス実行不可(ハング)
+
 ### 3. 作業後(毎回必ず)
 
 1. 結果を `memory/failures|successes|lessons/` に記録(各ディレクトリのTEMPLATE.mdの書式で、IDはarchitecture.md第3節の規約)

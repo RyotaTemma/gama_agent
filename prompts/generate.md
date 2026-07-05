@@ -38,7 +38,11 @@
 3. **未検証箇所の明示**: GAMA 2025.6.4で実行確認していない構文・パターンには必ず次の形式を付す。
    > 構文はhypothesis KC-xxxに基づく。検証は`validation-protocol.md`のL1以上を実施のこと。
    根拠となるカードすらない完全新規の記述は「根拠となる知識なし(新規hypothesis)。要検証」と書く。
-4. **次のアクション**: ユーザーに実行・検証してほしい手順(GAMA上での実行、L1/L2検証など)を簡潔に列挙。
+4. **検証結果**: 生成したコードは提示前に必ず `bash tools/validate_gaml.sh <file>` (L1)を実行し、
+   可能なら `headless_check` batch experimentを添えて `bash tools/run_gaml.sh <file> headless_check` (L2)
+   まで通す(定型は `docs/headless-guide.md`)。PASS/FAILの結果と到達レベルを出力に含める。
+   **L1未実施・FAILのコードを「できました」と報告することは禁止。**
+5. **次のアクション**: ユーザーに実行・確認してほしい手順(GAMA GUIでのL3確認など)を簡潔に列挙。
 
 ## 禁止事項
 
