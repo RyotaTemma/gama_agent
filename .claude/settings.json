@@ -1,0 +1,29 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/hooks/lint_on_gaml_edit.sh\"",
+            "timeout": 120,
+            "statusMessage": "GAML lint実行中..."
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/hooks/memory_check_on_stop.sh\"",
+            "timeout": 30,
+            "statusMessage": "Memory記録チェック中..."
+          }
+        ]
+      }
+    ]
+  }
+}
