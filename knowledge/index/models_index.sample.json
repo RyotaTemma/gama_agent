@@ -1,0 +1,151 @@
+{
+  "generated_at": "2026-07-06T01:49:05.403691",
+  "gama_version": "2025.6.4",
+  "indexer_version": "0.1",
+  "models": [
+    {
+      "file": "tools/sample_models/ant_colony.gaml",
+      "model_name": "AntColony",
+      "imports": [],
+      "species": [
+        {
+          "name": "ant",
+          "parent": null,
+          "skills": [
+            "moving"
+          ],
+          "reflexes": [
+            "wander",
+            "carry_food"
+          ],
+          "actions": [
+            "drop_pheromone"
+          ],
+          "aspects": [
+            "default"
+          ]
+        }
+      ],
+      "grids": [
+        "nest_grid"
+      ],
+      "experiments": [
+        {
+          "name": "ant_colony_gui",
+          "type": "gui"
+        }
+      ],
+      "global_vars": [
+        "nb_ants",
+        "evaporation_rate",
+        "diffusion_rate",
+        "nest_shape"
+      ],
+      "keywords": [
+        "diffuse",
+        "ask",
+        "create",
+        "do",
+        "when",
+        "moving",
+        "reflex",
+        "action",
+        "aspect",
+        "species",
+        "grid",
+        "experiment",
+        "global",
+        "if",
+        "point",
+        "geometry"
+      ],
+      "loc": 74
+    },
+    {
+      "file": "tools/sample_models/predator_prey.gaml",
+      "model_name": "PredatorPrey",
+      "imports": [
+        "shared_definitions.gaml"
+      ],
+      "species": [
+        {
+          "name": "generic_creature",
+          "parent": null,
+          "skills": [],
+          "reflexes": [
+            "basic_move",
+            "lose_energy"
+          ],
+          "actions": [],
+          "aspects": [
+            "default"
+          ]
+        },
+        {
+          "name": "prey",
+          "parent": "generic_creature",
+          "skills": [
+            "moving"
+          ],
+          "reflexes": [
+            "avoid_predator"
+          ],
+          "actions": [
+            "reproduce"
+          ],
+          "aspects": [
+            "default"
+          ]
+        },
+        {
+          "name": "predator",
+          "parent": "generic_creature",
+          "skills": [
+            "moving"
+          ],
+          "reflexes": [
+            "hunt"
+          ],
+          "actions": [
+            "reproduce"
+          ],
+          "aspects": [
+            "default"
+          ]
+        }
+      ],
+      "grids": [],
+      "experiments": [
+        {
+          "name": "predator_prey_gui",
+          "type": "gui"
+        },
+        {
+          "name": "predator_prey_batch",
+          "type": "batch"
+        }
+      ],
+      "global_vars": [
+        "nb_preys_init",
+        "nb_predators_init",
+        "prey_max_energy",
+        "predator_max_energy",
+        "energy_consume"
+      ],
+      "keywords": [
+        "ask",
+        "create",
+        "do",
+        "when",
+        "moving",
+        "reflex",
+        "action",
+        "aspect",
+        "species",
+        "experiment",
+        "global"
+      ],
+      "loc": 94
+    }
+  ]
+}

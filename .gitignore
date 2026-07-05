@@ -1,0 +1,12 @@
+# Generated index (rebuild with tools/index_gaml.py)
+knowledge/index/*.json
+!knowledge/index/models_index.sample.json
+
+# Official GAMA models are large and redistributed from upstream — not committed.
+# Place them locally per README setup. Remove this line if you prefer to vendor them.
+knowledge/source/*
+!knowledge/source/.gitkeep
+
+__pycache__/
+*.pyc
+.DS_Store
