@@ -7,8 +7,11 @@
 * Author: gama_agent (generated 2026-07-06)
 * Tags: dorokei, pursuit, toy model
 *
-* 検証状況: L0 (未実行)。構文は knowledge/cards/ KC-001〜004, KC-006 の
-* 公式抜粋パターンに基づく。GAMA 2025.6.4 での実行検証前に「動く」とは言えない。
+* 検証状況: L1 PASS (2026-07-06, GAMA 2025.6.4ヘッドレスでコンパイル成功)。
+*   構文は knowledge/cards/ KC-001〜004, KC-006 の公式抜粋パターンに基づく。
+*   ただしL2(実行)以上は未確認 — GUI experimentのヘッドレス実行はハングするため、
+*   実挙動の確認はGAMA GUIでの手動実行、または表示なしのbatch/test experiment追加で行う。
+*   コンパイルが通ること = 意図通り動くこと、ではない点に注意。
 */
 model Dorokei
 
@@ -122,7 +125,7 @@ species cop skills: [moving] {
 	}
 
 	// 逮捕: 十分近づいたら泥棒を牢屋へ送る
-	reflex catch when: target_thief != nil and (target_thief distance_to self < catch_distance) {
+	reflex arrest when: target_thief != nil and (target_thief distance_to self < catch_distance) {
 		ask target_thief {
 			jailed <- true;
 			goal <- nil;

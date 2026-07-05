@@ -1,0 +1,77 @@
+#!/bin/bash
+# validate_gaml.sh — GAMLモデルをGAMAヘッドレスでコンパイル検証する(L1相当)。
+#
+# 用法:
+#   bash tools/validate_gaml.sh <model.gaml> [experimentName]
+#
+# 挙動:
+#   GAMAヘッドレスの -xml (モデルをコンパイルしてXML化する)機能を使い、
+#   モデルがコンパイル可能か(=構文・型・参照エラーが無いか)を PASS/FAIL で返す。
+#   終了コード 0=PASS, 1=FAIL, 2=環境エラー。
+#
+# 重要な限界:
+#   GAMAヘッドレスの -xml は「コンパイルの可否」は返すが、
+#   **個々のエラーの行番号・内容は標準出力に出さない**(GAMA 2025.6.4で確認)。
+#   詳細なエラー箇所が必要な場合は GAMA GUI の Problems ビューを使うこと。
+#   本スクリプトは自動化された「合否ゲート」であって、エラー詳細の表示器ではない。
+#   これはL1(構文チェック)に相当する。L2(実行)以上は別途 run_gaml.sh 等で行う。
+#
+# 前提: GAMA 2025.6.4 が /Applications/Gama 2.app にインストールされていること。
+#   別の場所にある場合は環境変数 GAMA_APP で指定する。
+
+set -u
+
+GAMA_APP="${GAMA_APP:-/Applications/Gama 2.app}"
+HEADLESS="$GAMA_APP/Contents/headless/gama-headless.sh"
+
+MODEL="${1:-}"
+EXP="${2:-}"
+
+if [ -z "$MODEL" ]; then
+	echo "usage: bash tools/validate_gaml.sh <model.gaml> [experimentName]" >&2
+	exit 2
+fi
+if [ ! -f "$MODEL" ]; then
+	echo "ERROR: model file not found: $MODEL" >&2
+	exit 2
+fi
+if [ ! -f "$HEADLESS" ]; then
+	echo "ERROR: gama-headless.sh not found at: $HEADLESS" >&2
+	echo "       set GAMA_APP to your GAMA .app path." >&2
+	exit 2
+fi
+
+# experiment名が未指定なら、モデルから最初の experiment 名を拾う
+if [ -z "$EXP" ]; then
+	EXP=$(grep -oE '\bexperiment[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' "$MODEL" | head -1 | awk '{print $2}')
+	if [ -z "$EXP" ]; then
+		echo "ERROR: no experiment found in $MODEL (specify one as 2nd arg)" >&2
+		exit 2
+	fi
+fi
+
+MODEL_ABS=$(cd "$(dirname "$MODEL")" && pwd)/$(basename "$MODEL")
+WS=$(mktemp -d /tmp/gama_validate_ws.XXXXXX)
+XML_OUT=$(mktemp /tmp/gama_validate.XXXXXX.xml)
+LOG=$(mktemp /tmp/gama_validate.XXXXXX.log)
+
+# ヘッドレスはCWD依存があるため headless ディレクトリで実行する
+( cd "$GAMA_APP/Contents/headless" && bash ./gama-headless.sh -ws "$WS" -xml "$EXP" "$MODEL_ABS" "$XML_OUT" ) \
+	> "$LOG" 2>&1
+
+if grep -q "didn't compile" "$LOG"; then
+	echo "FAIL: $MODEL (experiment: $EXP) — コンパイルエラーあり"
+	echo "  GAMAヘッドレスはエラー箇所を出力しません。詳細はGAMA GUIのProblemsビューで確認してください。"
+	echo "  ログ: $LOG"
+	rm -rf "$WS" "$XML_OUT"
+	exit 1
+elif [ -f "$XML_OUT" ] && [ -s "$XML_OUT" ]; then
+	echo "PASS: $MODEL (experiment: $EXP) — コンパイル成功 (L1クリア)"
+	rm -rf "$WS" "$XML_OUT" "$LOG"
+	exit 0
+else
+	echo "UNKNOWN: 判定不能。ログを確認してください: $LOG"
+	echo "  (XML未生成だが 'didn't compile' メッセージも無し)"
+	rm -rf "$WS"
+	exit 2
+fi
