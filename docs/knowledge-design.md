@@ -1,7 +1,7 @@
 # GAMA Agent Knowledge（知識カード）設計
 
 対象: GAMA Platform **2025.6.4** / GAML言語
-最終更新: 2026-07-06
+最終更新: 2026-07-09
 関連: [architecture.md](./architecture.md)（第6節: 知識カード形式が一次情報源）, [memory-design.md](./memory-design.md)
 
 ## 1. 知識カードの目的
@@ -12,7 +12,18 @@
 - エージェントは生成・デバッグ・レビューの出力で、参照したKCを`[根拠: KC-001]`の形で必ず明記する（architecture.md 第3節）。
 - KCは公式モデル(`knowledge/source/`)・公式ドキュメント・Memoryからの昇格のいずれかを出典として持つ。出典のない断定はKC化しない。
 
-## 2. frontmatter規約（architecture.md 第6節と完全一致）
+### 活性セット(active set)とアーカイブ(archive)
+
+知識は「追加するだけ」では、作業前に読み込む集合が単調増加し、deprecatedカードや死蔵hypothesisがコンテキストを圧迫してエージェント性能をむしろ下げる。これを防ぐため、KCを次の2つの物理的な置き場に分ける。
+
+- **活性セット (active set)**: `knowledge/cards/` に置く。CLAUDE.md「作業前」で**直接読み込む**のは**このactiveのみ**。`status: verified` / `hypothesis` の現役カードが入る。
+- **アーカイブ (archive)**: `knowledge/archive/` に置く。deprecated化したカードは**削除せず、ここへ物理的に移動**する。git履歴で内容は保全され（「消さない」思想は維持）、かつ作業前には読み込まれない（活性セットから外れる）。
+
+つまり deprecated 化とは「activeからarchiveへ移す」操作である。「忘却」を一級の運用操作として扱い、賢くなりながら不要・矛盾した知識を活性セットから外していく。
+
+> ※ カードは作業前に `knowledge/cards/` を**直接読む**経路であり、`knowledge/archive/` へ移動すればそれだけで作業前読み込みから外れる（ツール改修は不要）。`tools/search_index.py` は `knowledge/source/` の公式モデルIndex(`models_index.json`)を検索するツールでカードは対象外のため、archive分離の影響を受けない。
+
+## 2. frontmatter規約（architecture.md 第6節と一致）
 
 ```markdown
 ---
@@ -23,8 +34,12 @@ gama_version: "2025.6.4"
 sources:
   - <公式モデルのファイルパス or URL>
 related: [KC-002, FL-20260706-01]
+supersedes: KC-000        # このカードが置き換えた旧カードID。無ければ省略 or null
+superseded_by: null       # このカードを置き換えた新カードID。無ければ省略 or null
 created: 2026-07-06
 updated: 2026-07-06
+last_used: "2026-07"      # 最後に [根拠: KC-xxx] で引用された年月。未使用なら created と同じ
+use_count: 0              # 引用回数の目安（整数）
 ---
 ## パターン
 <何をするときのパターンか>
@@ -36,10 +51,20 @@ updated: 2026-07-06
 <verified なら実行確認の内容。hypothesis なら何が未確認か>
 ```
 
-- フィールドの追加・省略は禁止。本ファイルとarchitecture.mdの間で齟齬が生じた場合はarchitecture.mdを正とし、本ファイルを修正する。
 - `id`は`KC-<連番3桁>`（例: `KC-001`）。連番は全カード通番で、種別を跨いだ重複ID発行を避けるため新規作成前に`knowledge/cards/`の既存ファイルを確認する。
 - `sources`は必須（第4節参照）。空配列や省略は不可。
 - `related`は空配列`[]`を許容する（関連知識がまだない場合）。
+
+### 忘却・置換・使用実績のためのフィールド
+
+活性セットの棚卸し（第3節・self-improvement-loop.md）を機械的に回すため、次のフィールドを持つ。
+
+- `supersedes`: このカードが置き換えた**旧カードID**。統合・更新で新カードを作ったときに記録する。無ければ省略または`null`。
+- `superseded_by`: このカードを置き換えた**新カードID**。deprecated化と同時に記録する。無ければ省略または`null`。
+- `last_used`: このカードが最後に `[根拠: KC-xxx]` の形で引用された**年月**（例 `"2026-07"`）。一度も使われていなければ`created`と同じ月を入れる。忘却トリガー（第3節）の判定軸になる。
+- `use_count`: 引用回数の目安（整数）。厳密なカウントではなく、活発に使われているかの粗い指標。
+
+上記4フィールド（`supersedes` / `superseded_by` / `last_used` / `use_count`）は architecture.md 第6節(v0.2)にも追加済みで、両ファイルは一致している。フィールドの追加・省略は従来どおり禁止（この4つを含む第6節の全フィールドが規約）。齟齬が生じた場合は architecture.md を正とする。
 
 ## 3. statusの3値と遷移条件
 
@@ -67,12 +92,33 @@ architecture.md 第4節の3値をKCに適用する際の具体的な遷移条件
 ### hypothesis → deprecated（検証前に廃止する場合）
 
 - 公式ドキュメントの記述と矛盾すると判明した
-- より新しい・より正しいパターンを記載した別カードが作られ、当該カードが不要になった（`supersedes`は`lessons`側に記録し、新カードの`related`に旧カードIDを残す）
+- より新しい・より正しいパターンを記載した別カードBが作られ、当該カードAが不要になった（置換）
 
 ### verified → deprecated
 
 - GAMAのマイナーバージョンアップ等でAPI仕様が変わり、実行しても動かなくなったことを確認した
 - 「原因」は`lessons`に記録し、当該KCの`related`にそのLS IDを追加してから`status: deprecated`に変更する（削除はしない。architecture.md第4節）
+
+### deprecated化に伴う archive への移動（共通手順）
+
+`status: deprecated` へ変更したカードは、上記どの経路であっても次を必ず行う。**deprecated は削除ではなく活性セットからの退避**である。
+
+1. カードの `status` を `deprecated` に変更し、`updated` を当日に更新する。
+2. 当該カードファイルを `knowledge/cards/` から `knowledge/archive/` へ**物理的に移動**する（git mv 推奨。git履歴で内容は保全される）。移動後は作業前の直接読み込み対象から外れる。
+3. **置換の場合**（新カードBが旧カードAを置き換えた）:
+   - `A.superseded_by = B`、`B.supersedes = A` を frontmatter に記録する。
+   - 新カードBの `related` に旧カードAのIDを残す。
+   - 「なぜ置き換えたか」を `lessons`（`LS-*`）に1件記録し、A・B双方の `related` にそのLS IDを追加する。
+4. **誤り・老朽化の場合**: 「原因」を `lessons` に記録し、A の `related` にそのLS IDを追加する（置換先が無い場合 `superseded_by` は `null` のまま）。
+
+### 忘却トリガー（死蔵 hypothesis の棚卸し）
+
+`last_used` が **N ヶ月以上前**（Nの目安は**3ヶ月**、要調整）**かつ `status: hypothesis`** のカードは、月次棚卸し（self-improvement-loop.md §3）で以下の二択を強制する。放置してactiveに滞留させない。
+
+- **検証して `verified` に上げる**（validation-protocol.md の手順で実行確認する）、または
+- **`archive/` へ落とす**（上記「deprecated化に伴う archive への移動」に従い `deprecated` 化して退避する）。
+
+verified カードは実行確認済みの資産なので `last_used` が古いだけでは自動的には落とさない（ただし API 変更で動かなくなった場合は verified → deprecated の対象）。
 
 ### deprecated → verified/hypothesis への差し戻し
 

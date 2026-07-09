@@ -1,7 +1,7 @@
-# GAMA Agent 全体設計 (v0.1)
+# GAMA Agent 全体設計 (v0.2)
 
 対象: GAMA Platform **2025.6.4** / GAML言語
-最終更新: 2026-07-06
+最終更新: 2026-07-09
 
 ## 1. 目的
 
@@ -34,14 +34,16 @@ gama_agent/
 │   └── review.md                 # レビュー用
 ├── knowledge/
 │   ├── source/                   # ★公式モデル置き場 (Library/Test/Plugin models)
-│   ├── cards/                    # 知識カード (.md)
+│   ├── cards/                    # 知識カード (.md) ※活性セット(active)。作業前読込・検索対象
 │   │   └── TEMPLATE.md
+│   ├── archive/                  # deprecated化した知識カードの退避先(削除せず移動)
 │   └── index/                    # Indexer出力 (models_index.json)
 ├── memory/
 │   ├── failures/                 # 失敗記録
 │   ├── successes/                # 成功記録
 │   ├── lessons/                  # 修正理由・教訓
-│   └── MEMORY_INDEX.md           # Memory一覧(1行1件)
+│   ├── archive/                  # 要約化・老朽化したMemoryの退避先(削除せず移動)
+│   └── MEMORY_INDEX.md           # Memory一覧(1行1件, activeのみ)
 ├── tools/
 │   ├── index_gaml.py             # GAMLモデルIndexer
 │   └── search_index.py           # Index検索CLI
@@ -68,7 +70,7 @@ GAMA 2025.6.4 で実行検証していない知識を「事実」と混ぜない
 
 - `verified` — GAMA 2025.6.4 で実行確認済み、または公式モデルのコードそのもの
 - `hypothesis` — ドキュメント・過去バージョン知識・推測に基づく。**未検証**
-- `deprecated` — 誤りと判明、または古くなった知識。削除せず理由を残して廃止
+- `deprecated` — 誤りと判明、または古くなった知識。削除せず理由を残して廃止し、活性セットから `knowledge/archive/`(Memoryは`memory/archive/`)へ物理移動する(詳細は knowledge-design.md §3 / self-improvement-loop.md)
 
 **原則: 新規知識はすべて `hypothesis` で始まり、validation-protocol.md の手順を経てのみ `verified` に昇格する。**
 
@@ -114,8 +116,12 @@ gama_version: "2025.6.4"
 sources:
   - <公式モデルのファイルパス or URL>
 related: [KC-002, FL-20260706-01]
+supersedes: KC-000        # このカードが置き換えた旧カードID。無ければ省略 or null
+superseded_by: null       # このカードを置き換えた新カードID。無ければ省略 or null
 created: 2026-07-06
 updated: 2026-07-06
+last_used: "2026-07"      # 最後に [根拠: KC-xxx] で引用された年月。未使用なら created と同じ
+use_count: 0              # 引用回数の目安（整数）
 ---
 ## パターン
 <何をするときのパターンか>

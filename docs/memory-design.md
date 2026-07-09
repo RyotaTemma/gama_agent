@@ -1,7 +1,7 @@
 # GAMA Agent Memory設計
 
 対象: GAMA Platform **2025.6.4** / GAML言語
-最終更新: 2026-07-06
+最終更新: 2026-07-09
 関連: [architecture.md](./architecture.md)（ID規約・status 3値・全体設計の一次情報源）, [knowledge-design.md](./knowledge-design.md)
 
 ## 1. Memoryの位置づけ
@@ -96,10 +96,14 @@ Memoryは知識カードの「原材料」であり、以下の条件を満た�
 
 ## 7. 肥大化対策（古いMemoryの整理方針）
 
-Memoryは記録し続けると際限なく増えるため、以下の方針で定期整理する。
+Memoryは記録し続けると際限なく増え、作業前に読み込む集合（活性セット）が単調増加してコンテキストを圧迫する。KC側と同じく**活性セット(active)とアーカイブ(archive)**を分け、要約化・老朽化したMemoryを活性セットから外していく。
 
-- **昇格済みは要約化**: 知識カードに昇格したfailures/successes/lessonsは、本文を全文残す必要はない。frontmatterと結論1-2行を残し、詳細は昇格先KCの`sources`または`related`経由で辿れるようにする（ファイル自体は削除せず、履歴として保持する）。
-- **重複の統合**: 同一原因のfailuresが複数ある場合、最新のもの以外は本文冒頭に「→ FL-YYYYMMDD-NN に類似、詳細はそちらを参照」と追記し、簡潔化する。
-- **老朽化したhypothesis由来メモの棚卸し**: GAMAのバージョンが上がった、または該当カードが`deprecated`になったMemoryは、`lessons`側に「廃止済み」の教訓を1件残し、元のfailure/success記録には`related`でその教訓IDを追記する。
-- **整理の実行タイミング**: `MEMORY_INDEX.md`の各セクションが概ね30件を超えたら整理を検討する目安とする。実施は`docs/self-improvement-loop.md`の定期棚卸しフローに従う。
+- **物理配置**: 現役のMemoryは `memory/{failures,successes,lessons}/` に置く（active）。要約化・老朽化して作業前に読み込む必要がなくなったMemoryは `memory/archive/` へ**物理的に移動**する（削除ではなく退避。git履歴で内容は保全される）。移動後は作業前読み込みの対象から外れる。
+- **昇格済みは要約化 → archive**: 知識カードに昇格したfailures/successes/lessonsは、本文を全文残す必要はない。frontmatterと結論1-2行に要約し、詳細は昇格先KCの`sources`または`related`経由で辿れるようにする。要約化したレコードは `memory/archive/` へ移動する（ファイル自体は削除しない）。
+- **重複の統合**: 同一原因のfailuresが複数ある場合、最新のもの以外は本文冒頭に「→ FL-YYYYMMDD-NN に類似、詳細はそちらを参照」と追記して簡潔化し、`memory/archive/` へ移動する。
+- **老朽化したhypothesis由来メモの棚卸し**: GAMAのバージョンが上がった、または該当カードが`deprecated`になったMemoryは、`lessons`側に「廃止済み」の教訓を1件残し、元のfailure/success記録には`related`でその教訓IDを追記した上で `memory/archive/` へ移動する。
+- **整理の実行トリガーと優先順位**:
+  - **件数軸**: `MEMORY_INDEX.md`の各セクションが概ね30件を超えたら整理を検討する目安とする。
+  - **関連度軸（追加）**: 件数トリガーに達したら、**最後に `[根拠: FL/SC/LS-...]` として引用された時期（last_used に相当）が古いものから優先的に**要約化・archive移動の候補にする。KCに昇格済みで長く再参照されていないもの、`date` が古く一度も引用されていないものが最優先。直近で引用されているものは件数超過でもactiveに残す。
+- `MEMORY_INDEX.md` は active のみを一覧する。archive へ移動したレコードは、対応するIndex行の末尾に「(archived: YYYY-MM)」を付す（または archive 専用の別セクションへ退避する）。Memoryは作業前に `memory/{failures,successes,lessons}/` を直接読む経路なので、`memory/archive/` へ移動すればそれだけで読み込み対象から外れる（ツール改修は不要。`tools/search_index.py` は公式モデルIndex用でMemoryは対象外）。
 - 整理作業自体もlessonsとして残してよいが、整理目的だけのLSレコードを乱発しない（実質的な教訓がある場合のみ記録する）。
