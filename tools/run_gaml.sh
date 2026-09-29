@@ -83,11 +83,13 @@ wait "$PID"; RC=$?
 
 # --- 判定 ---
 # 起動ノイズ(プラグインロード等)を除いた実行部分のエラーを検出
-RUNTIME_ERRORS=$(grep -iE "exception|error in|GamaRuntimeException|java\.lang\." "$LOG" \
+# "^Runtime error:" はスタックトレース無しで出ることがある(例: CRS不整合でinit中断, FL-20260929-02)
+RUNTIME_ERRORS=$(grep -aiE "exception|error in|GamaRuntimeException|java\.lang\.|^Runtime error:" "$LOG" \
 	| grep -viE "loaded in|done in|built in|error_log|enable" | head -10)
 
 echo "--- モデルからの出力(write文) ---"
-grep -aE "^\[|ゲーム終了|L2-ASSERT|^GAMA.*simulation|Simulation.*duration" "$LOG" | head -40
+MODEL_OUTPUT=$(grep -aE "^\[|ゲーム終了|L2-ASSERT|^GAMA.*simulation|Simulation.*duration" "$LOG" | head -40)
+[ -n "$MODEL_OUTPUT" ] && echo "$MODEL_OUTPUT"
 echo "---------------------------------"
 
 ASSERT_FAILS=$(grep -ac "L2-ASSERT-FAIL" "$LOG")
@@ -113,6 +115,12 @@ else
 	if [ "$ASSERT_OKS" -eq 0 ]; then
 		echo "  ※このモデルには L2-ASSERT が無い。abortブロックでの自己検査追加を推奨"
 		echo "    (定型: docs/headless-guide.md)。挙動の正しさは上記write出力で目視判断すること。"
+	fi
+	if [ -z "$MODEL_OUTPUT" ]; then
+		# keep the log: empty output usually means init aborted silently
+		echo "  ※WARNING: モデル出力が0行。initで中断した可能性がある(ログ: $LOG)"
+		rm -rf "$WS"
+		exit 0
 	fi
 	rm -rf "$WS" "$LOG"
 	exit 0

@@ -52,3 +52,9 @@
 - [LS-20260706-10] lessons | GAMLにキーリリースeventは無い(公式doc確認済みverified)。実装推奨はLS-20260706-12の保持タイマー方式に更新 | 関連: SC-20260706-06, LS-20260706-05, LS-20260706-07
 - [LS-20260706-11] lessons | camera文はOpenGL専用(type:3d/opengl必須、2dでは警告なく無視)。公式パターン流用時はdisplay typeと親継承まで確認する | 関連: FL-20260706-07, SC-20260706-06, LS-20260706-09
 - [LS-20260706-12] lessons | 押下中移動はインパルス+摩擦だと速度が脈動(ピクピク)する。キーイベント毎に満充填する保持タイマー+目標速度イージングを使う | 関連: LS-20260706-10, SC-20260706-06, SC-20260706-07
+- [FL-20260929-01] failures | 歩行者パス生成: global 変数の `parameter: true` は Unknown facet(experiment で parameter var: を使う)。wall 0体で `(wall closest_to self) distance_to self` は NPE。入力 openarea.shp への save 上書きで実行ごとに入力が変わる | 関連: LS-20260929-01
+- [LS-20260929-01] lessons | generate_pedestrian_network は wall 無しでも動く(実データ L2 で paths=2094)。wall を消すなら initialize を固定 distance にし masked_by を外す。生成物は入力と別名で save | 関連: FL-20260929-01
+- [SC-20260929-01] successes | 歩行者パス生成を wall 任意化(file_exists+empty(wall)分岐、masked_by 空リスト可)+入力非上書き(_carved 別名保存)。L2 3通り PASS・入力md5不変 | 関連: FL-20260929-01, LS-20260929-01
+- [FL-20260929-02] failures | LOCAL_CS の .prj(CityScope_Local_Meter)で GAMA が "Inconsistency between the data and the CRS" → ナビゲータ全ファイル 0 object。`shape_file(path,"EPSG:3857")` 上書きか .prj 削除で全14ファイル読込OK。run_gaml.sh は "Runtime error:" を見逃し誤PASS | 関連: LS-20260929-02
+- [LS-20260929-02] lessons | "0 object" 表示はまずレコード数をバイナリで数え、headless で contents 長を実測。L2 PASS でも [L2] 出力が出ているか必ず確認 | 関連: FL-20260929-02
+- [SC-20260929-02] successes | run_gaml.sh の誤PASS修正: `^Runtime error:` 検出追加、出力0行で WARNING+ログ保持。5ケースで判定確認 | 関連: FL-20260929-02, LS-20260929-02
