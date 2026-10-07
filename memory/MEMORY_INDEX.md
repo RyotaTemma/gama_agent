@@ -59,7 +59,7 @@
 - [SC-20260812-01] successes | gama-server経由で走行中の実験速度を動的変更(expressionで`minimum_cycle_duration <- x;`直接代入、pause/playも動作、60947→2.0 cycles/s実測) | 関連: LS-20260812-01, LS-20260706-05
 - [SC-20260812-02] successes | Recursive Logit価値関数ソルバをGIS非依存のrl_solver speciesで実装、単体テスト41件がL2全PASS(手計算一致1e-9・uターン除去・行和ゲート・性能実測) | 関連: LS-20260812-02, LS-20260812-03, KC-002, KC-003
 - [LS-20260812-01] lessons | expressionコマンドは代入文を実行可能・gui experimentのloadは即応答(LS-20260706-05の当該項目を訂正)・GamaSyncClientでtime.sleepはハング(asyncio.sleepを使う) | 関連: SC-20260812-01, LS-20260706-05
-- [LS-20260812-02] lessons | gama_lint常駐サーバーは失敗したモデルの結果をキャッシュする。FAIL後は--stopしてから再lintしないと古いエラーが返り続ける | 関連: SC-20260812-02, SC-20260706-03 (archived: 2026-10, superseded by LS-20261007-04)
+- [LS-20260812-02] lessons | gama_lint常駐サーバーは失敗したモデルの結果をキャッシュする。FAIL後は--stopしてから再lintしないと古いエラーが返り続ける | 関連: SC-20260812-02, SC-20260706-03 (archived: 2026-10, superseded by LS-20261007-07)
 - [LS-20260812-03] lessons | GAMLのコンテナ要素アクセスは約0.6μs/回でこれが数値ループの性能上限(list≒matrix、属性ローカル退避も無効)。matrix*matrixは要素積で行列積ではない | 関連: SC-20260812-02, LS-20260808-01
 - [SC-20260812-03] successes | RLソルバを実網(740アーク)で検証し安全弁/リンク流量/solve_changedを追加、テスト74件L2全PASS。z+flow x20がコールド4.8s・ウォーム3.4s | 関連: SC-20260812-02, FL-20260812-01, LS-20260812-04
 - [LS-20260812-04] lessons | 合成格子テストは実網の病理を検出しない/十分条件ゲート(行和)の失敗を異常扱いしない(実網は‖M‖∞1.86でもρ0.58)/絶対許容誤差の値を確率の分母に使わない | 関連: FL-20260812-01, SC-20260812-03
@@ -95,7 +95,9 @@
 - [LS-20261007-02] lessons | SFM の効き目は正面衝突の小実験で forces 割合・横ずれ・最小間隔を数値で確認。walk は斥力なし/walk_to bounds はあり。検査は歩行中の人に限定。0.8px/m の地図で目視判定しない | 関連: FL-20261007-01
 - [SC-20261007-04] successes | temma: 上下線を帯の上下半分へ分離(9.5 m)、ドア位置での乗降、出入口を戸口化して重なり 6%→3%。L2 21/21、L3 で停車位置を目視 | 関連: FL-20261007-01, LS-20261007-03
 - [LS-20261007-03] lessons | 重なりはパラメータでなく発生場所の分類で原因特定 / 同 seed でも L2 指標は数%揺れる / 電車スプライト幅 7.5 m を線路間隔に見込む / gama stop 直後の start は brix が落ちやすい | 関連: SC-20261007-04
-- [SC-20261007-05] successes | gama_lint を一時コピー方式にして前回FAILのキャッシュを解消(--stop不要)、Error/Info区別・複数ファイル対応。search_index に語幹一致・複数語・全文フォールバック(pheromone→Ant Foraging)。fixture の lint FAIL を修正 | 関連: LS-20261007-04
-- [LS-20261007-04] lessons | 同じツール不具合の回避手順がMemoryに2回以上出たらツールを直す。lintキャッシュは修正済みで --stop 回避は不要(import先のキャッシュは未検証) | 関連: SC-20261007-05, supersedes LS-20260812-02
+- [SC-20261007-05] successes | gama_lint を一時コピー方式にして前回FAILのキャッシュを解消(--stop不要)、Error/Info区別・複数ファイル対応。search_index に語幹一致・複数語・全文フォールバック(pheromone→Ant Foraging)。fixture の lint FAIL を修正 | 関連: LS-20261007-07
+- [LS-20261007-07] lessons | 同じツール不具合の回避手順がMemoryに2回以上出たらツールを直す。lintキャッシュは修正済みで --stop 回避は不要(import先のキャッシュは未検証) | 関連: SC-20261007-05, supersedes LS-20260812-02
 - [FL-20261007-02] failures | CityIO gama stop 直後の start が終わりかけの古い GAMA(ポート8000)を再利用し brix がハンドシェイクで落ちる競合。kill_child でプロセスグループ消滅まで待つ修正、即時再起動5回で検証 | 関連: LS-20261007-04
 - [LS-20261007-04] lessons | 上書きされたログは矛盾から書き手のプロセスを推理 / ラッパー経由の子は killpg(pgid,0)==ESRCH まで待つ / gama_lint は連続起動で 6868 が二重化しうる | 関連: FL-20261007-02
+- [LS-20261007-05] lessons | GUI のカクカクは描画間隔(step/live_speed、補間なし)が主因。temma で SFM 揺れ 1.1% のみ。step 0.1 s で 1コマ 0.13 m・重なり 0.44%・21 検査 PASS | 関連: SC-20261007-04, FL-20261007-01
+- [LS-20261007-06] lessons | 規律は AGENTS.md に一本化し CLAUDE.md は @AGENTS.md の import のみ(親に CLAUDE.md があると AGENTS.md は読まれない)/ Codex 用に .agents/skills/gaml を symlink / Memory ID は書く直前に空き確認 | 関連: SC-20261007-05, LS-20261007-07
