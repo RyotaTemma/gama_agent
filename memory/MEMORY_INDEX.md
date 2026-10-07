@@ -101,3 +101,4 @@
 - [LS-20261007-04] lessons | 上書きされたログは矛盾から書き手のプロセスを推理 / ラッパー経由の子は killpg(pgid,0)==ESRCH まで待つ / gama_lint は連続起動で 6868 が二重化しうる | 関連: FL-20261007-02
 - [LS-20261007-05] lessons | GUI のカクカクは描画間隔(step/live_speed、補間なし)が主因。temma で SFM 揺れ 1.1% のみ。step 0.1 s で 1コマ 0.13 m・重なり 0.44%・21 検査 PASS | 関連: SC-20261007-04, FL-20261007-01
 - [LS-20261007-06] lessons | 規律は AGENTS.md に一本化し CLAUDE.md は @AGENTS.md の import のみ(親に CLAUDE.md があると AGENTS.md は読まれない)/ Codex 用に .agents/skills/gaml を symlink / Memory ID は書く直前に空き確認 | 関連: SC-20261007-05, LS-20261007-07
+- [LS-20261008-01] lessons | gama_lint の同フォルダ一時コピーは GUI のビルド情報を乱し、相互 import で偽の二重定義を出した。OS 一時フォルダに import 閉包をミラー(データは symlink)する方式に変更。GUI だけのずれたエラーは Project→Clean | 関連: SC-20261007-05, LS-20261007-07, LS-20260812-02

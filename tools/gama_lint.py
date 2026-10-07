@@ -23,9 +23,13 @@ GAMAサーバー(gama-headless.sh -socket)を常駐させ、WebSocket経由で�
     ハングする。LS-20260706-04と同根)。本ツールは常に架空名を使うため安全。
 
     サーバーは「前回コンパイルに失敗したパス」の結果をキャッシュし、修正後も古い
-    エラーを返し続ける(LS-20260812-02)。これを避けるため、毎回同じディレクトリに
-    一意な名前の一時コピーを作ってそれをコンパイルし、終了後に削除する
-    (同じディレクトリなので相対importはそのまま解決される)。
+    エラーを返し続ける(LS-20260812-02)。これを避けるため、毎回OSの一時フォルダに
+    新しいミラーを作ってそこをコンパイルし、終了後に削除する:
+    - 対象ファイルから import を再帰的にたどり、関係する .gaml だけを元と同じ
+      相対配置・同じファイル名でコピーする(相互importでも二重定義にならない)
+    - コピーしたフォルダの他の中身(includes など)は元へのシンボリックリンク
+    - プロジェクトのフォルダには何も書かない(GAMA GUI のビルド情報を乱さない、
+      書き込み不可のフォルダでも動く)
 
 依存: Python 3.9+ 標準ライブラリのみ。GAMA_APP環境変数でGAMA本体の場所を変更可。
 """
@@ -35,11 +39,13 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import shutil
 import socket
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -183,10 +189,61 @@ def stop_server() -> None:
     print("GAMAサーバーに停止シグナルを送りました。")
 
 
+# --- 一時ミラー -------------------------------------------------------------
+
+IMPORT_RE = re.compile(r'^[ \t]*import[ \t]+"([^"]+)"', re.MULTILINE)
+
+
+def import_closure(model: Path) -> list[Path]:
+    """The model and every .gaml it imports, recursively (relative imports).
+
+    Paths stay lexical (symlinks are not resolved) so the mirror keeps the
+    layout the relative imports were written against.
+    """
+    seen: list[Path] = []
+    todo = [model]
+    while todo:
+        f = todo.pop()
+        if f in seen or not f.is_file():
+            continue
+        seen.append(f)
+        for rel in IMPORT_RE.findall(f.read_text(encoding="utf-8", errors="ignore")):
+            if not os.path.isabs(rel):
+                todo.append(Path(os.path.normpath(f.parent / rel)))
+    return seen
+
+
+def build_mirror(model: Path) -> tuple[Path, Path, Path]:
+    """Copy the import closure into a fresh temp folder.
+
+    Returns (mirror root, project folder it stands for, model inside the mirror).
+    Folders on the way are real; everything else they contain (includes, data,
+    other models) is a symlink back to the project, so data paths still resolve.
+    """
+    files = import_closure(model)
+    anchor = Path(os.path.commonpath([str(f.parent) for f in files])).parent
+    root = Path(tempfile.mkdtemp(prefix="gama_lint_"))
+    dirs = {anchor}
+    for f in files:
+        dst = root / f.relative_to(anchor)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(f, dst)
+        d = f.parent
+        while d != anchor:
+            dirs.add(d)
+            d = d.parent
+    for d in dirs:
+        for entry in d.iterdir():
+            dst = root / entry.relative_to(anchor)
+            if not os.path.lexists(dst):
+                os.symlink(entry.resolve(), dst)
+    return root, anchor, root / model.relative_to(anchor)
+
+
 # --- lint本体 ---------------------------------------------------------------
 
 def lint(model_path: str, as_json: bool = False) -> int:
-    model = Path(model_path).resolve()
+    model = Path(os.path.abspath(model_path))
     if not model.is_file():
         print(f"ERROR: model file not found: {model}", file=sys.stderr)
         return 2
@@ -194,9 +251,9 @@ def lint(model_path: str, as_json: bool = False) -> int:
     if not server_alive():
         start_server()
 
-    # Fresh path every run so the server's per-path cache never serves stale errors
-    tmp = model.with_name(f".gama_lint_{os.getpid()}_{time.time_ns()}_{model.name}")
-    shutil.copyfile(model, tmp)
+    # Fresh paths every run so the server's per-path cache never serves stale
+    # errors, outside the project so nothing appears in the user's folders
+    root, anchor, tmp = build_mirror(model)
     try:
         ws = WSClient(HOST, PORT)
         try:
@@ -208,7 +265,7 @@ def lint(model_path: str, as_json: bool = False) -> int:
         finally:
             ws.close()
     finally:
-        tmp.unlink(missing_ok=True)
+        shutil.rmtree(root, ignore_errors=True)  # removes links, not their targets
 
     content = reply.get("content")
 
@@ -223,7 +280,8 @@ def lint(model_path: str, as_json: bool = False) -> int:
     # コンパイル失敗: 構造化エラー(行番号付き)
     if isinstance(content, dict) and content.get("exception") == "GamaCompilationFailedException":
         errors = content.get("errors", [])
-        # 同一エラーの重複を除去し、一時コピーのパスを元ファイルに戻す
+        # 同一エラーの重複を除去し、ミラーのパスを元のプロジェクトのパスに戻す
+        mirror_paths = {str(root), os.path.realpath(root)}
         seen, uniq = set(), []
         for e in errors:
             key = (e.get("starting_at_line"), e.get("message"))
@@ -231,7 +289,9 @@ def lint(model_path: str, as_json: bool = False) -> int:
                 seen.add(key)
                 for k in ("source", "uri"):
                     if isinstance(e.get(k), str):
-                        e[k] = e[k].replace(tmp.name, model.name)
+                        # longest first: /private/var/... contains /var/...
+                        for mp in sorted(mirror_paths, key=len, reverse=True):
+                            e[k] = e[k].replace(mp, str(anchor))
                 uniq.append(e)
         n_err = sum(1 for e in uniq if e.get("type") == "Error")
         if as_json:
