@@ -11,5 +11,8 @@ __pycache__/
 *.pyc
 .DS_Store
 
-# Runtime artifacts
-.agents/
+# .agents/skills/gaml is a symlink to .claude/skills/gaml (Codex skill path); nothing else under .agents/ is tracked
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/gaml

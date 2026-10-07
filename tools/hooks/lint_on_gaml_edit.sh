@@ -26,6 +26,6 @@ else
 	# FAIL/環境エラー: 内容をエージェントにフィードバック(exit 2 = block+feed)
 	echo "gama_lint FAILED for $FILE:" >&2
 	echo "$RESULT" >&2
-	echo "(修正して保存すれば本hookが再実行されます。FAILのまま完成報告は禁止: CLAUDE.md)" >&2
+	echo "(修正して保存すれば本hookが再実行されます。FAILのまま完成報告は禁止: AGENTS.md)" >&2
 	exit 2
 fi

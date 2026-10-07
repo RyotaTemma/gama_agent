@@ -16,7 +16,7 @@
 
 知識は「追加するだけ」では、作業前に読み込む集合が単調増加し、deprecatedカードや死蔵hypothesisがコンテキストを圧迫してエージェント性能をむしろ下げる。これを防ぐため、KCを次の2つの物理的な置き場に分ける。
 
-- **活性セット (active set)**: `knowledge/cards/` に置く。CLAUDE.md「作業前」で**直接読み込む**のは**このactiveのみ**。`status: verified` / `hypothesis` の現役カードが入る。
+- **活性セット (active set)**: `knowledge/cards/` に置く。AGENTS.md「作業前」で**直接読み込む**のは**このactiveのみ**。`status: verified` / `hypothesis` の現役カードが入る。
 - **アーカイブ (archive)**: `knowledge/archive/` に置く。deprecated化したカードは**削除せず、ここへ物理的に移動**する。git履歴で内容は保全され（「消さない」思想は維持）、かつ作業前には読み込まれない（活性セットから外れる）。
 
 つまり deprecated 化とは「activeからarchiveへ移す」操作である。「忘却」を一級の運用操作として扱い、賢くなりながら不要・矛盾した知識を活性セットから外していく。

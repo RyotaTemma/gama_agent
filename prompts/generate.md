@@ -23,7 +23,7 @@
 ## 手順
 
 1. **Index検索**: `python3 tools/search_index.py <キーワード>` を対象現象・エージェント種・空間表現などのキーワードで実行し、類似の公式モデルを探す。
-   - 検索・ファイル確認は軽作業なのでHaiku/Exploreサブエージェントに委任してよい(CLAUDE.md「モデル委任の原則」に従う)。
+   - 検索・ファイル確認は軽作業なので軽量モデルのサブエージェントに委任してよい(AGENTS.md「モデル委任」に従う)。
 2. **カード参照**: ヒットしたモデルに対応する `knowledge/cards/KC-xxx.md` があれば読み、パターン・落とし穴・検証状況を確認する。カードがなければ `knowledge/source/` の該当`.gaml`を直接参照する。
 3. **Memory参照**: `memory/failures/` と `memory/successes/` を同キーワードで検索し、過去の同種生成での失敗・成功パターンを確認する。
 4. **骨格生成**: `model` 宣言 → `global`(初期化・パラメータ) → `species`(状態変数・reflex/action) → `experiment` の最小骨格を先に組む。この時点でコンパイル可能な最小形にする。

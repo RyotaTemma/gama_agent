@@ -22,7 +22,7 @@ MEMORY_CHANGED=$(printf '%s\n' "$STATUS" | grep -cE '(^|[[:space:]])memory/')
 if [ "$GAML_CHANGED" -gt 0 ] && [ "$MEMORY_CHANGED" -eq 0 ]; then
 	echo "GAMLファイルに未コミットの変更がありますが、memory/ が更新されていません。" >&2
 	echo "docs/memory-design.md に従い、今回の作業の失敗(FL)/成功(SC)/教訓(LS)を記録し、" >&2
-	echo "memory/MEMORY_INDEX.md に1行追記してから終了してください(CLAUDE.md「Memory記録」)。" >&2
+	echo "memory/MEMORY_INDEX.md に1行追記してから終了してください(AGENTS.md「Memory記録」)。" >&2
 	echo "記録すべきことが本当に無い場合は、その旨をユーザーに一言伝えてから終了してください。" >&2
 	exit 2
 fi
