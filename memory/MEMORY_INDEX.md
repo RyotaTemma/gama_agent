@@ -102,3 +102,5 @@
 - [LS-20261007-05] lessons | GUI のカクカクは描画間隔(step/live_speed、補間なし)が主因。temma で SFM 揺れ 1.1% のみ。step 0.1 s で 1コマ 0.13 m・重なり 0.44%・21 検査 PASS | 関連: SC-20261007-04, FL-20261007-01
 - [LS-20261007-06] lessons | 規律は AGENTS.md に一本化し CLAUDE.md は @AGENTS.md の import のみ(親に CLAUDE.md があると AGENTS.md は読まれない)/ Codex 用に .agents/skills/gaml を symlink / Memory ID は書く直前に空き確認 | 関連: SC-20261007-05, LS-20261007-07
 - [LS-20261008-01] lessons | gama_lint の同フォルダ一時コピーは GUI のビルド情報を乱し、相互 import で偽の二重定義を出した。OS 一時フォルダに import 閉包をミラー(データは symlink)する方式に変更。GUI だけのずれたエラーは Project→Clean | 関連: SC-20261007-05, LS-20261007-07, LS-20260812-02
+- [SC-20261008-01] successes | temma: WalkwayGenerator で路地込み歩行網と建物出入口を生成し、出入口から出入りするように。生成 L2 5/5、Temma L2 24/24(入館は出入口1.5 m以内) | 関連: SC-20261007-04, LS-20261008-02
+- [LS-20261008-02] lessons | generate_pedestrian_network は clean_network で最大成分のみ→部分ごとに呼ぶ / 直線アクセス路は内側の家で隣家をなぞる(intersects で判定) / 生成物は描画して目視 | 関連: SC-20261008-01
