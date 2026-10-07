@@ -27,6 +27,8 @@
 - [FL-20260706-05] failures | update:変数の鮮度バグで脱獄二重カウント。L2アサーションが検出(resolved) | 関連: SC-20260706-02, KC-002
 - [FL-20260706-06] failures | マリオ風モデルが上下逆さに見える。display type:2dのy下向きと物理式の符号不一致が原因(resolved) | 関連: SC-20260706-05, LS-20260706-09
 - [FL-20260706-07] failures | type:2d display内のcamera文がGUIでサイレント無視され追従カメラ無効。type:3d化で解決(resolved) | 関連: SC-20260706-06, LS-20260706-11, LS-20260706-06
+- [FL-20260812-01] failures | 格子テスト41件全PASSのRLソルバが実網で2バグ露呈(平行リンク経由のUターン残存でρ0.582→0.771、絶対許容誤差のzを確率の分母に使い流量が質量創出)(resolved) | 関連: SC-20260812-02, SC-20260812-03, LS-20260812-04
+- [FL-20260812-02] failures | nilを返すactionの戻り値がlist型ローカルで空リストに化け`p = nil`がすり抜け、空経路を採用してindex out of bounds+headlessハング(resolved) | 関連: SC-20260812-04, LS-20260812-05, SC-20260812-03
 
 ## successes
 
@@ -37,6 +39,7 @@
 - [SC-20260706-05] successes | マリオ風2Dプラットフォーマー新規作成、重力/ジャンプ/敵/コイン/ゴールをL2実測確認 | 関連: KC-001, KC-002, KC-003, LS-20260706-07, LS-20260706-08
 - [SC-20260706-06] successes | マリオ風を大改修(インパルス+摩擦操作/ドット絵/コース210/追従カメラ)、L2オートプレイで全コースクリア実測 | 関連: SC-20260706-05, LS-20260706-07, LS-20260706-08, LS-20260706-09, LS-20260706-10, KC-003
 - [SC-20260706-07] successes | マリオ風3点改修(保持タイマー移動の無脈動化/クリボー踏みつけ/歩行・ジャンプアニメ)、L2で9アサート全PASS | 関連: SC-20260706-06, LS-20260706-10, LS-20260706-12, LS-20260706-08, LS-20260706-09
+- [SC-20260808-01] successes | Brix.gaml送信reflexをO(N)化(list蓄積+concatenate/CRS_transform1回/with_precision 6/サンプリング上限)、L1 PASS | 関連: SC-20260706-04, LS-20260808-01
 
 ## lessons
 
@@ -52,9 +55,47 @@
 - [LS-20260706-10] lessons | GAMLにキーリリースeventは無い(公式doc確認済みverified)。実装推奨はLS-20260706-12の保持タイマー方式に更新 | 関連: SC-20260706-06, LS-20260706-05, LS-20260706-07
 - [LS-20260706-11] lessons | camera文はOpenGL専用(type:3d/opengl必須、2dでは警告なく無視)。公式パターン流用時はdisplay typeと親継承まで確認する | 関連: FL-20260706-07, SC-20260706-06, LS-20260706-09
 - [LS-20260706-12] lessons | 押下中移動はインパルス+摩擦だと速度が脈動(ピクピク)する。キーイベント毎に満充填する保持タイマー+目標速度イージングを使う | 関連: LS-20260706-10, SC-20260706-06, SC-20260706-07
+- [LS-20260808-01] lessons | 大量文字列結合はループ内+連結でなくlist蓄積→concatenate一括結合(2025.6.4でconcatenate/sum/with_precisionをL2実測済み) | 関連: SC-20260808-01
+- [SC-20260812-01] successes | gama-server経由で走行中の実験速度を動的変更(expressionで`minimum_cycle_duration <- x;`直接代入、pause/playも動作、60947→2.0 cycles/s実測) | 関連: LS-20260812-01, LS-20260706-05
+- [SC-20260812-02] successes | Recursive Logit価値関数ソルバをGIS非依存のrl_solver speciesで実装、単体テスト41件がL2全PASS(手計算一致1e-9・uターン除去・行和ゲート・性能実測) | 関連: LS-20260812-02, LS-20260812-03, KC-002, KC-003
+- [LS-20260812-01] lessons | expressionコマンドは代入文を実行可能・gui experimentのloadは即応答(LS-20260706-05の当該項目を訂正)・GamaSyncClientでtime.sleepはハング(asyncio.sleepを使う) | 関連: SC-20260812-01, LS-20260706-05
+- [LS-20260812-02] lessons | gama_lint常駐サーバーは失敗したモデルの結果をキャッシュする。FAIL後は--stopしてから再lintしないと古いエラーが返り続ける | 関連: SC-20260812-02, SC-20260706-03 (archived: 2026-10, superseded by LS-20261007-04)
+- [LS-20260812-03] lessons | GAMLのコンテナ要素アクセスは約0.6μs/回でこれが数値ループの性能上限(list≒matrix、属性ローカル退避も無効)。matrix*matrixは要素積で行列積ではない | 関連: SC-20260812-02, LS-20260808-01
+- [SC-20260812-03] successes | RLソルバを実網(740アーク)で検証し安全弁/リンク流量/solve_changedを追加、テスト74件L2全PASS。z+flow x20がコールド4.8s・ウォーム3.4s | 関連: SC-20260812-02, FL-20260812-01, LS-20260812-04
+- [LS-20260812-04] lessons | 合成格子テストは実網の病理を検出しない/十分条件ゲート(行和)の失敗を異常扱いしない(実網は‖M‖∞1.86でもρ0.58)/絶対許容誤差の値を確率の分母に使わない | 関連: FL-20260812-01, SC-20260812-03
+- [SC-20260812-04] successes | RLソルバを実GISに載せ住民1000体が実歩道網を歩き卓の変更で行き先が変わるモデル完成、L2で7アサート全PASS(リンク離れ0.0m実測) | 関連: SC-20260812-03, FL-20260812-02, LS-20260812-05, LS-20260812-03
+- [LS-20260812-05] lessons | list返しactionのnil判定は`= nil`不可(代入時に空リストへ変換)/式中の直接empty()はNPE/実行時例外のフレーム並びで箇所を機械的に特定する | 関連: FL-20260812-02, SC-20260812-04
+- [FL-20260812-03] failures | reflexのwhen:から毎サイクル1000体ぶんアクションを呼びGAMAのThreadLocalリークで実行が停止(Entry481万個/269MB、jstack全サンプル一致)(resolved) | 関連: SC-20260812-05, LS-20260812-06
+- [SC-20260812-05] successes | 住民1000体モデルに車とpark-and-walkを実装(車道RL+drivingスキル+駐車場MNL+逐次探索+3回打ち切り)、L2で11アサート全PASS。車リンク離れ0.0m/探索+歩行6.91分(文献6分27秒) | 関連: SC-20260812-04, FL-20260812-03, LS-20260812-06, LS-20260812-07
+- [LS-20260812-06] lessons | GAMA 2025.6.4はreflexのwhen:や毎サイクル式からのアクション呼び出しでThreadLocalが溜まり実行が劣化して停止する。状態変更時に真偽値属性を維持する/jstack+jcmd GC.class_histogramで数分で確定できる | 関連: FL-20260812-03, SC-20260812-05, LS-20260812-03
+- [LS-20260812-07] lessons | RLでノードを目的地にするには長さ一定の仮想スタブアークを往復2本足して吸収状態を一意にする。スタブはRLの状態空間だけに置きas_driving_graphには入れない。compute_path nodes:版はlocationを始点へ動かしfinal_targetも設定する(バイトコードで確認) | 関連: SC-20260812-05, LS-20260812-04
+- [SC-20260812-06] successes | 参加者向け4指標(A/B/C/D)を実装、A/B/Cは解析計算でエージェント非依存。R0の指標Aが独立検算値と完全一致、決定論性の差0.0、L2で18アサート全PASS | 関連: SC-20260812-05, SC-20260812-03, LS-20260812-08
+- [LS-20260812-08] lessons | 反復ソルバの値を人に見せるときは(1)入力を単位量に正規化(2)暖機開始点を渡さない(3)一括版と分割版の一致をアサート。許容誤差は指示のまま採らず実測して決める | 関連: SC-20260812-06, SC-20260812-03, LS-20260812-04
+- [SC-20260812-07] successes | deck.gl補間のための固定長スロット送信(歩行者300/車200/電車8)と電車+駅の乗降を実装、L2で23アサート全PASS。同一スロット1フレーム最大移動12.5m(=歩行速度そのもの)・すり替わり0件・枯渇0回 | 関連: SC-20260812-06, LS-20260812-09, LS-20260812-06
+- [LS-20260812-09] lessons | 添字で補間する受け手へは固定長スロット+位置据え置き+**不可視はアルファ0**(radius/sizeの0はfalsy判定と最小ピクセル下限で消えない)。再利用前に不可視で1フレーム送出する。検査上限は実時間でなく経過シミュレーション時間で正規化する | 関連: SC-20260812-07, LS-20260812-06
+- [SC-20260813-01] successes | 送信位置だけを横オフセットして車を左車線・歩行者を歩行帯へ寄せ、角度を移動ベクトル+補間に、電車を駅長120mの4両編成にした。L2で27アサート全PASS(左車線ずれ0.0m/shared歩行者1.5m/編成間隔30.0m) | 関連: SC-20260812-07, SC-20260812-05, LS-20260813-01, LS-20260812-09
+- [LS-20260813-01] lessons | 「進行方向の左」はGAMAの世界y反転を実データで判定してから符号を決める。描画オフセットを入れたら「ネットワークからの距離0m」検査もオフセット後の位置で測り直す。角度規約は推測せず同一リンク上でheading由来値と突き合わせて実測する | 関連: SC-20260813-01, LS-20260812-09
+- [SC-20260813-02] successes | 車アイコンの角度を位置差分から**走行中リンク(current_road)の方向**由来に変更。同条件(2 cycle刻み)で1フレーム最大変化 62.89度(=180x補間係数に張り付き=移動ベクトルの反転)→36.26度、30度超 1.313%→0.014%、直進中のリンク方向との差 7006件すべて0.0度 | 関連: SC-20260813-01, LS-20260813-02, LS-20260813-01
+- [LS-20260813-02] lessons | 「1フレームあたりの変化量」の検査はライブと同じフレーム刻み(実時間送信間隔÷minimum_cycle_duration)で回す。刻みが違うと同じ実装で桁が変わる。アサーションが落ちたら入力GISのmtimeを疑い、改修前コードを同じデータで走らせて切り分ける | 関連: SC-20260813-02, LS-20260813-01, LS-20260812-09
 - [FL-20260929-01] failures | 歩行者パス生成: global 変数の `parameter: true` は Unknown facet(experiment で parameter var: を使う)。wall 0体で `(wall closest_to self) distance_to self` は NPE。入力 openarea.shp への save 上書きで実行ごとに入力が変わる | 関連: LS-20260929-01
 - [LS-20260929-01] lessons | generate_pedestrian_network は wall 無しでも動く(実データ L2 で paths=2094)。wall を消すなら initialize を固定 distance にし masked_by を外す。生成物は入力と別名で save | 関連: FL-20260929-01
 - [SC-20260929-01] successes | 歩行者パス生成を wall 任意化(file_exists+empty(wall)分岐、masked_by 空リスト可)+入力非上書き(_carved 別名保存)。L2 3通り PASS・入力md5不変 | 関連: FL-20260929-01, LS-20260929-01
 - [FL-20260929-02] failures | LOCAL_CS の .prj(CityScope_Local_Meter)で GAMA が "Inconsistency between the data and the CRS" → ナビゲータ全ファイル 0 object。`shape_file(path,"EPSG:3857")` 上書きか .prj 削除で全14ファイル読込OK。run_gaml.sh は "Runtime error:" を見逃し誤PASS | 関連: LS-20260929-02
 - [LS-20260929-02] lessons | "0 object" 表示はまずレコード数をバイナリで数え、headless で contents 長を実測。L2 PASS でも [L2] 出力が出ているか必ず確認 | 関連: FL-20260929-02
 - [SC-20260929-02] successes | run_gaml.sh の誤PASS修正: `^Runtime error:` 検出追加、出力0行で WARNING+ログ保持。5ケースで判定確認 | 関連: FL-20260929-02, LS-20260929-02
+- [SC-20260929-03] successes | LOCAL_CS の temma_table を EPSG:6674 へ平行移動し gama_environment+CityIO(32x18x25m, virtual)に設置。GAMA CRS_transform と pyproj の差は最大0.10mm(576セル+145ノード) | 関連: FL-20260929-02, LS-20260929-03
+- [LS-20260929-03] lessons | CityScopeJS 連携では .prj削除/EPSG:3857上書きは不可(lon/lat が赤道付近に飛ぶ)。実在投影系へ平行移動し GEOGRID も同一変換で作る。Brix の with_precision 6 が約0.1mの精度上限。gama_lint は同名ファイルの結果をキャッシュし得る | 関連: SC-20260929-03, FL-20260929-02
+- [SC-20260929-04] successes | temma_table に SFM 歩行者+時刻表CSVの4両電車+cityscopeJS送信を1種1ファイルで実装(BrixBase slot_pool 汎用化)。L2 14アサート全OK: 停止誤差0.0m・スロット固定300+8・可視すり替わり0 | 関連: SC-20260929-03, SC-20260812-07, LS-20260812-09, LS-20260929-04
+- [LS-20260929-04] lessons | compute_virtual_path は現在地=目的地で例外→距離>1mのときだけ呼ぶ / 引数名 path 不可 / 分割ファイルは model 名を別に / lint「0件FAIL」は import 先エラー / gui 実験に minimum_cycle_duration が無いとライブが全速 | 関連: SC-20260929-04, LS-20260812-02
+- [SC-20261007-01] successes | GAMA プロジェクトを CS_Simulation_GAMA/CityScope_GAMA/{models/{common,driving,residents,temma},includes/{gama_environment,_legacy}} に平坦化し全参照更新。L1 全PASS、L2 Temma/Residents PASS | 関連: SC-20260929-04
+- [SC-20261007-02] successes | GAMA 側を common / real_city(共有 gama_environment) / virtual_city/<table>(独立プロジェクト+gama.json) に再編、brix.py が gama.json で自動選択。L2 Temma/Residents PASS、5コミット | 関連: SC-20261007-01, LS-20261007-01
+- [LS-20261007-01] lessons | GAMA の相対パスはエントリーモデル基準→import 元の順で解決 / プロジェクト跨ぎ import は動く / zsh は $P を分割しない / autocrlf=input で改行だけの差分が残る | 関連: SC-20261007-02
+- [SC-20261007-03] successes | temma_table を cityscopeJS でライブ確認(L3)。CityIO ws を LISTEN して歩行者最大92・電車101フレームを実測、Pause で停車中4両が駅中央に描画されることを目視 | 関連: SC-20261007-02, SC-20260929-04
+- [FL-20261007-01] failures | pedestrian スキルの walk(経路追従)は人同士の力を計算しない(正面衝突実験で forces 0 回・横ずれ 0.0m・すり抜け)。waypoints を得て walk_to bounds で角から角へ+各人の lane オフセットで解決、L2 で斥力 95.9% | 関連: LS-20261007-02
+- [LS-20261007-02] lessons | SFM の効き目は正面衝突の小実験で forces 割合・横ずれ・最小間隔を数値で確認。walk は斥力なし/walk_to bounds はあり。検査は歩行中の人に限定。0.8px/m の地図で目視判定しない | 関連: FL-20261007-01
+- [SC-20261007-04] successes | temma: 上下線を帯の上下半分へ分離(9.5 m)、ドア位置での乗降、出入口を戸口化して重なり 6%→3%。L2 21/21、L3 で停車位置を目視 | 関連: FL-20261007-01, LS-20261007-03
+- [LS-20261007-03] lessons | 重なりはパラメータでなく発生場所の分類で原因特定 / 同 seed でも L2 指標は数%揺れる / 電車スプライト幅 7.5 m を線路間隔に見込む / gama stop 直後の start は brix が落ちやすい | 関連: SC-20261007-04
+- [SC-20261007-05] successes | gama_lint を一時コピー方式にして前回FAILのキャッシュを解消(--stop不要)、Error/Info区別・複数ファイル対応。search_index に語幹一致・複数語・全文フォールバック(pheromone→Ant Foraging)。fixture の lint FAIL を修正 | 関連: LS-20261007-04
+- [LS-20261007-04] lessons | 同じツール不具合の回避手順がMemoryに2回以上出たらツールを直す。lintキャッシュは修正済みで --stop 回避は不要(import先のキャッシュは未検証) | 関連: SC-20261007-05, supersedes LS-20260812-02
+- [FL-20261007-02] failures | CityIO gama stop 直後の start が終わりかけの古い GAMA(ポート8000)を再利用し brix がハンドシェイクで落ちる競合。kill_child でプロセスグループ消滅まで待つ修正、即時再起動5回で検証 | 関連: LS-20261007-04
+- [LS-20261007-04] lessons | 上書きされたログは矛盾から書き手のプロセスを推理 / ラッパー経由の子は killpg(pgid,0)==ESRCH まで待つ / gama_lint は連続起動で 6868 が二重化しうる | 関連: FL-20261007-02
