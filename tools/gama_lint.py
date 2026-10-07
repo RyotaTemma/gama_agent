@@ -6,7 +6,7 @@ GAMAサーバー(gama-headless.sh -socket)を常駐させ、WebSocket経由で�
 コンパイル検証する。コールドブート(約20秒)は初回のみで、2回目以降は約1〜2秒。
 
 用法:
-    python3 tools/gama_lint.py <model.gaml>            # lint実行(サーバー自動起動)
+    python3 tools/gama_lint.py <model.gaml> [...]      # lint実行(サーバー自動起動、複数可)
     python3 tools/gama_lint.py --stop                  # 常駐サーバーを停止
     python3 tools/gama_lint.py --json <model.gaml>     # エラーをJSONで出力
 
@@ -22,6 +22,11 @@ GAMAサーバー(gama-headless.sh -socket)を常駐させ、WebSocket経由で�
     注意: 実在する type: gui のexperiment名を渡すと応答が返らない(描画初期化で
     ハングする。LS-20260706-04と同根)。本ツールは常に架空名を使うため安全。
 
+    サーバーは「前回コンパイルに失敗したパス」の結果をキャッシュし、修正後も古い
+    エラーを返し続ける(LS-20260812-02)。これを避けるため、毎回同じディレクトリに
+    一意な名前の一時コピーを作ってそれをコンパイルし、終了後に削除する
+    (同じディレクトリなので相対importはそのまま解決される)。
+
 依存: Python 3.9+ 標準ライブラリのみ。GAMA_APP環境変数でGAMA本体の場所を変更可。
 """
 
@@ -30,6 +35,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import shutil
 import socket
 import struct
 import subprocess
@@ -188,15 +194,21 @@ def lint(model_path: str, as_json: bool = False) -> int:
     if not server_alive():
         start_server()
 
-    ws = WSClient(HOST, PORT)
+    # Fresh path every run so the server's per-path cache never serves stale errors
+    tmp = model.with_name(f".gama_lint_{os.getpid()}_{time.time_ns()}_{model.name}")
+    shutil.copyfile(model, tmp)
     try:
-        ws.recv_message(timeout=10)  # ConnectionSuccessful
-        ws.send_text(json.dumps(
-            {"type": "load", "model": str(model), "experiment": LINT_EXPERIMENT}
-        ))
-        reply = json.loads(ws.recv_message(timeout=60))
+        ws = WSClient(HOST, PORT)
+        try:
+            ws.recv_message(timeout=10)  # ConnectionSuccessful
+            ws.send_text(json.dumps(
+                {"type": "load", "model": str(tmp), "experiment": LINT_EXPERIMENT}
+            ))
+            reply = json.loads(ws.recv_message(timeout=60))
+        finally:
+            ws.close()
     finally:
-        ws.close()
+        tmp.unlink(missing_ok=True)
 
     content = reply.get("content")
 
@@ -211,20 +223,27 @@ def lint(model_path: str, as_json: bool = False) -> int:
     # コンパイル失敗: 構造化エラー(行番号付き)
     if isinstance(content, dict) and content.get("exception") == "GamaCompilationFailedException":
         errors = content.get("errors", [])
-        # 同一エラーの重複を除去
+        # 同一エラーの重複を除去し、一時コピーのパスを元ファイルに戻す
         seen, uniq = set(), []
         for e in errors:
             key = (e.get("starting_at_line"), e.get("message"))
             if key not in seen:
                 seen.add(key)
+                for k in ("source", "uri"):
+                    if isinstance(e.get(k), str):
+                        e[k] = e[k].replace(tmp.name, model.name)
                 uniq.append(e)
+        n_err = sum(1 for e in uniq if e.get("type") == "Error")
         if as_json:
             print(json.dumps({"status": "fail", "errors": uniq}, ensure_ascii=False))
         else:
-            print(f"FAIL: {model_path} — コンパイルエラー {len(uniq)}件")
-            for e in uniq:
+            print(f"FAIL: {model_path} — コンパイルエラー {n_err}件"
+                  f" (警告・情報を含め計{len(uniq)}件)")
+            # Errors first; Warning/Info are context only
+            for e in sorted(uniq, key=lambda e: e.get("type") != "Error"):
                 line = e.get("starting_at_line", "?")
-                print(f"  {model.name}:{line}: {e.get('message', '')}"
+                src = Path(e.get("source") or model.name).name
+                print(f"  {src}:{line}: [{e.get('type', '?')}] {e.get('message', '')}"
                       f"  [{e.get('code', '')}]")
         return 1
 
@@ -246,7 +265,7 @@ def main() -> None:
     if not files:
         print("ERROR: model file argument required", file=sys.stderr)
         sys.exit(2)
-    sys.exit(lint(files[0], as_json=as_json))
+    sys.exit(max(lint(f, as_json=as_json) for f in files))
 
 
 if __name__ == "__main__":

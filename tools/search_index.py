@@ -11,14 +11,21 @@
 大文字小文字無視で検索し、ヒットしたモデルを「ファイルパス / model名 /
 マッチ箇所」の形で人間可読に表示する。`--json` 指定時はJSON形式で出力する。
 
+表記ゆれ対策:
+    - 空白区切りの複数語に対応。一致した語の数が多いモデルを優先する
+    - 各語は語尾(s/es/e/ing/ed)を落とした語幹で部分一致させる
+      (例: "pheromone" → "pheromon" で公式モデルの綴り "pheromon" に一致)
+    - field=all のとき、Indexの構造フィールドに加えてソース全文(コメント・
+      Description・Tags を含む)も低い点数で検索する(--no-fulltext で無効化)
+
 スコアリング (単純加点、降順表示):
-    model_name 一致 > species 一致 > keywords 一致
+    model_name 一致 > species 一致 > keywords 一致 > その他フィールド > 全文一致
     (imports / experiments / global_vars 等その他フィールドの一致は
     最低点として加点する)
 
-本ツールは knowledge/index/*.json (tools/index_gaml.py の出力) を読み込む
-だけであり、GAMLファイル自体を解析しない。Index自体の限界
-(正規表現ベースの軽量解析であること) は tools/index_gaml.py の
+Indexの構造フィールドは knowledge/index/*.json (tools/index_gaml.py の出力)
+を使う。全文検索だけは Index の file が指す GAML ソースを直接読む。
+Index自体の限界(正規表現ベースの軽量解析であること)は tools/index_gaml.py の
 docstringおよび docs/architecture.md を参照。
 """
 
@@ -35,6 +42,19 @@ SCORE_MODEL_NAME = 100
 SCORE_SPECIES = 50
 SCORE_KEYWORDS = 20
 SCORE_OTHER = 10
+SCORE_FULLTEXT = 5
+
+# Suffixes stripped to get a matching stem (longest first)
+_SUFFIXES = ("ing", "es", "ed", "s", "e")
+_MIN_STEM = 4
+
+
+def stem(term: str) -> str:
+    t = term.lower()
+    for suf in _SUFFIXES:
+        if t.endswith(suf) and len(t) - len(suf) >= _MIN_STEM:
+            return t[: -len(suf)]
+    return t
 
 
 def load_index(index_path: Path) -> Dict[str, Any]:
@@ -132,10 +152,38 @@ def match_model(model: Dict[str, Any], query: str, field: str) -> List[Dict[str,
     return matches
 
 
-def search(index: Dict[str, Any], query: str, field: str, limit: int) -> List[Dict[str, Any]]:
+def match_fulltext(path: Path, needle: str) -> List[Dict[str, Any]]:
+    """ソース全文から最初に一致した行を1件返す(無ければ空リスト)。"""
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    for line in text.splitlines():
+        if needle in line.lower():
+            snippet = " ".join(line.strip().split())[:100]
+            return [{"field": "fulltext", "value": snippet, "score": SCORE_FULLTEXT}]
+    return []
+
+
+def search(
+    index: Dict[str, Any],
+    query: str,
+    field: str,
+    limit: int,
+    source_root: Optional[Path] = None,
+) -> List[Dict[str, Any]]:
+    terms = [stem(t) for t in query.split()] or [query.lower()]
     results = []
     for model in index.get("models", []):
-        matches = match_model(model, query, field)
+        matches: List[Dict[str, Any]] = []
+        n_terms = 0
+        for term in terms:
+            term_matches = match_model(model, term, field)
+            if not term_matches and source_root is not None and model.get("file"):
+                term_matches = match_fulltext(source_root / model["file"], term)
+            if term_matches:
+                n_terms += 1
+                matches.extend(term_matches)
         if not matches:
             continue
         total_score = sum(m["score"] for m in matches)
@@ -144,10 +192,11 @@ def search(index: Dict[str, Any], query: str, field: str, limit: int) -> List[Di
                 "file": model.get("file"),
                 "model_name": model.get("model_name"),
                 "score": total_score,
+                "terms_matched": n_terms,
                 "matches": matches,
             }
         )
-    results.sort(key=lambda r: r["score"], reverse=True)
+    results.sort(key=lambda r: (r["terms_matched"], r["score"]), reverse=True)
     return results[:limit]
 
 
@@ -160,7 +209,8 @@ def print_human(results: List[Dict[str, Any]], query: str) -> None:
     print("-" * 60)
     for r in results:
         model_name = r["model_name"] if r["model_name"] else "(unknown)"
-        print(f"[score={r['score']}] {r['file']}  /  model: {model_name}")
+        terms = f" terms={r['terms_matched']}" if r.get("terms_matched", 1) > 1 else ""
+        print(f"[score={r['score']}{terms}] {r['file']}  /  model: {model_name}")
         for m in r["matches"]:
             print(f"    - {m['field']}: {m['value']}")
     print("-" * 60)
@@ -170,7 +220,9 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="GAMLモデルIndex (models_index.json) を検索するCLI。"
     )
-    parser.add_argument("query", help="検索クエリ (部分一致・大文字小文字無視)")
+    parser.add_argument(
+        "query", help="検索クエリ (空白区切りで複数語可。語幹の部分一致・大文字小文字無視)"
+    )
     parser.add_argument(
         "--index",
         default="knowledge/index/models_index.json",
@@ -184,6 +236,11 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     )
     parser.add_argument("--limit", type=int, default=10, help="表示件数上限 (デフォルト: 10)")
     parser.add_argument("--json", action="store_true", help="JSON形式で出力する")
+    parser.add_argument(
+        "--no-fulltext",
+        action="store_true",
+        help="ソース全文検索を行わず、Indexの構造フィールドだけを検索する",
+    )
     return parser.parse_args(argv)
 
 
@@ -201,7 +258,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"エラー: Indexファイルの読み込みに失敗しました ({index_path}): {exc}", file=sys.stderr)
         return 1
 
-    results = search(index, args.query, args.field, args.limit)
+    # Index の file はリポジトリルート相対 (knowledge/index/<file>.json の2階層上)
+    source_root = None
+    if args.field == "all" and not args.no_fulltext:
+        source_root = index_path.resolve().parents[2]
+    results = search(index, args.query, args.field, args.limit, source_root)
 
     if args.json:
         print(json.dumps(results, ensure_ascii=False, indent=2))

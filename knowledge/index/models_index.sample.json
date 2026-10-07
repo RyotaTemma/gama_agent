@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-07-06T01:49:05.403691",
+  "generated_at": "2026-10-07T16:01:21.475532",
   "gama_version": "2025.6.4",
-  "indexer_version": "0.1",
+  "indexer_version": "0.2",
   "models": [
     {
       "file": "tools/sample_models/ant_colony.gaml",
@@ -71,7 +71,9 @@
         {
           "name": "generic_creature",
           "parent": null,
-          "skills": [],
+          "skills": [
+            "moving"
+          ],
           "reflexes": [
             "basic_move",
             "lose_energy"
@@ -143,9 +145,28 @@
         "aspect",
         "species",
         "experiment",
-        "global"
+        "global",
+        "parameter",
+        "die",
+        "at_distance",
+        "pause"
       ],
       "loc": 94
+    },
+    {
+      "file": "tools/sample_models/shared_definitions.gaml",
+      "model_name": "SharedDefinitions",
+      "imports": [],
+      "species": [],
+      "grids": [],
+      "experiments": [],
+      "global_vars": [
+        "world_size"
+      ],
+      "keywords": [
+        "global"
+      ],
+      "loc": 11
     }
   ]
 }

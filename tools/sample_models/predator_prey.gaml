@@ -28,7 +28,7 @@ global {
 	}
 }
 
-species generic_creature {
+species generic_creature skills: [moving] {
 	float energy <- 1.0 max: 1.0;
 	rgb color <- #gray;
 
@@ -68,7 +68,7 @@ species predator parent: generic_creature skills: [moving] {
 		ask prey at_distance 3 {
 			do die;
 		}
-		myself.energy <- myself.energy + 0.2;
+		energy <- energy + 0.2;
 	}
 
 	action reproduce {
@@ -89,6 +89,6 @@ experiment predator_prey_gui type: gui {
 	}
 }
 
-experiment predator_prey_batch type: batch {
+experiment predator_prey_batch type: batch until: cycle >= 100 {
 	parameter "Initial preys" var: nb_preys_init min: 50 max: 500;
 }
