@@ -104,3 +104,8 @@
 - [LS-20261008-01] lessons | gama_lint の同フォルダ一時コピーは GUI のビルド情報を乱し、相互 import で偽の二重定義を出した。OS 一時フォルダに import 閉包をミラー(データは symlink)する方式に変更。GUI だけのずれたエラーは Project→Clean | 関連: SC-20261007-05, LS-20261007-07, LS-20260812-02
 - [SC-20261008-01] successes | temma: WalkwayGenerator で路地込み歩行網と建物出入口を生成し、出入口から出入りするように。生成 L2 5/5、Temma L2 24/24(入館は出入口1.5 m以内) | 関連: SC-20261007-04, LS-20261008-02
 - [LS-20261008-02] lessons | generate_pedestrian_network は clean_network で最大成分のみ→部分ごとに呼ぶ / 直線アクセス路は内側の家で隣家をなぞる(intersects で判定) / 生成物は描画して目視 | 関連: SC-20261008-01
+- [SC-20261008-02] successes | temma に世帯3種・mall(区域自動配置)・来訪者・商店街前通過数・household 送信。施設変更は facility_planner が退避→予定変更→撤去。L2 4シナリオ全PASS、実行中切替で取り残し0。来訪者の商店街通過 RD01 0人/RD02 70人 | 関連: SC-20261008-01, LS-20261008-03
+- [LS-20261008-03] lessons | ask 内の myself は呼び出し側 / create 内は同名属性が優先(生成元は myself) / among 付き変数を batch で固定すると全候補を探索→parameter にも among / 施設撤去は退避→予定変更→撤去→網再構築 | 関連: SC-20261008-02
+- [SC-20261008-03] successes | temma の見た目を JS 側だけで改善: 3コマ歩行アニメ(移動量で切替)・人流ヒートマップ(移動した人のみ90秒蓄積)・household 色分け・街の描き方3案(canvas→BitmapLayer)。CityIO display でプロジェクションも追従。両アプリ build 成功・ライブで目視 | 関連: SC-20261008-02
+- [LS-20261008-04] lessons | walk_to+点の角なら build_intersection_areas 不要(起動 14.5→1.6 s)/ GUI のカクカクは描画を疑い静的層は refresh:false・重い層は visible でオフ / batch 実験名1文字は起動失敗 | 関連: SC-20261008-02, LS-20261007-05, FL-20261007-01
+- [FL-20261008-01] failures | GUI の周期停止は Gama.ini(-Xms16G -Xmx32G AlwaysPreTouch)が全 GAMA に効いてスワップ 9.4 GB。-Xms2G -Xmx8G・PreTouch 削除で解消(ユーザー確認) | 関連: LS-20261008-04, LS-20261007-05
