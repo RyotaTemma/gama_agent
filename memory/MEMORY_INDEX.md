@@ -109,3 +109,10 @@
 - [SC-20261008-03] successes | temma の見た目を JS 側だけで改善: 3コマ歩行アニメ(移動量で切替)・人流ヒートマップ(移動した人のみ90秒蓄積)・household 色分け・街の描き方3案(canvas→BitmapLayer)。CityIO display でプロジェクションも追従。両アプリ build 成功・ライブで目視 | 関連: SC-20261008-02
 - [LS-20261008-04] lessons | walk_to+点の角なら build_intersection_areas 不要(起動 14.5→1.6 s)/ GUI のカクカクは描画を疑い静的層は refresh:false・重い層は visible でオフ / batch 実験名1文字は起動失敗 | 関連: SC-20261008-02, LS-20261007-05, FL-20261007-01
 - [FL-20261008-01] failures | GUI の周期停止は Gama.ini(-Xms16G -Xmx32G AlwaysPreTouch)が全 GAMA に効いてスワップ 9.4 GB。-Xms2G -Xmx8G・PreTouch 削除で解消(ユーザー確認) | 関連: LS-20261008-04, LS-20261007-05
+- [LS-20261009-01] lessons | プロジェクションの枠合わせは四隅を投影した px で行い縦は scaleY 補正(deck.gl 球面 mercator と GRS80 で南北が 0.45% 伸びる)。調整は fit 比の倍率・ずれで保存し解像度変化に強く | 関連: SC-20261008-03
+- [FL-20261009-01] failures | temma ライブが実時間の1/10: brix が .env の GAMA_STEP_SECONDS=1 で x1 を minimum_cycle_duration=1.0 に換算(temma の step は 0.1)。jstack でシミュレーションのスレッドが waitDelay で寝ていると判明、モデルは 1.3 ms/サイクル。brix が GAMA に step を問い合わせるよう修正 | 関連: LS-20261008-04
+- [SC-20261010-01] successes | temma の送信を毎サイクル(0.1 s)に。1秒おきの直線補間で角を斜めに切りカクついていた。L2 33件 PASS、ライブで毎秒約10コマ。遅さの真因は brix の速度換算(GAMA_STEP_SECONDS=1)で f743624 で修正済み | 関連: SC-20261008-02, SC-20261008-03
+- [LS-20261010-01] lessons | GAML の `x in map` は値を探す。キーは `contains_key`。ライブ専用の分岐(use_brix)は L2 で通らないので、ライブで途中経過まで測る | 関連: SC-20261010-01
+- [FL-20261014-01] failures | 新規カメラ別設定 temma_table@<camera>.json は送信既定ON。未補正scanが192セルをErrで上書き→includesから復旧。本番卓でscan前に送信フラグ確認とGEOGRIDDATA退避 | 関連: SC-20261010-01
+- [LS-20261014-01] lessons | ガラス越しの四隅マーカーは映り込みで毎フレーム欠ける→3秒合算で2/10→10/10。UVCのAF停止は既定(無限遠)で止まりボケる。focus_absoluteを掃引しLaplacian最大で固定・camera_focusに保存。ssh越しpkill -fは自分のbashにも一致する | 関連: FL-20261014-01
+- [LS-20261014-02] lessons | GAMA 座標の描画はフレーム間補間しない(高速再生で直線補間が建物を突っ切りワープに見える)。ワープ報告はまず GAMA 側の1サイクル移動量で切り分け(temma 最大 0.25 m/0.1 s・飛び0) | 関連: FL-20261009-01
