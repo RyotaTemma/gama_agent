@@ -120,3 +120,11 @@
 - [LS-20261014-03] lessons | compute_virtual_path は網の外の人を網上へ瞬間移動させる→最寄りの網上の点で計算して戻し、そこまで歩かせる。撤去した近道を通る予定の人は経路を引き直す | 関連: SC-20261014-01
 - [SC-20261015-01] successes | temma の模擬時間を 11-15 時に限定し、翌日へループ。平日/休日をライブで切替(brix day → ask simulation)。匿名の人の目的を行き先から決め「その他」0%。DayClock とパネルのボタン。L2 8実験PASS | 関連: SC-20261014-01
 - [LS-20261015-01] lessons | 四隅マーカーを表裏両方で読んで混ぜると鏡像ペアが入れ替わり4点でねじれ解がrms0で通る→片方の向きだけで解き凸性で棄却。ピント変更後は再キャリブ。クリック補助の精度 | 関連: LS-20261014-01
+- [LS-20261015-02] lessons | GAML の loop from: 0 to: length-1 は空リストで逆向きに1回回り index out of bounds。if(!empty) で包む(三項で range/[] は型 unknown) | 関連: SC-20261015-02
+- [SC-20261015-02] successes | temma 先読みモード: GAMA が step 0.5・MAX で1秒ごとの軽量フレーム→brix が圧縮保持(4h=77MB)し任意速度・任意時刻で再生。LEGO変更で同じ日を再計算(画面時刻は保持)、ライブへは追いつき後に続き。ライブ MAX x51→x200。L2 10実験PASS | 関連: SC-20261015-01, LS-20261015-02
+- [FL-20261015-01] failures | temma ライブが SimulationError(index out of bounds)で停止。原因は compute_virtual_path の内部(Do/If/Reflex のスタックで特定、Loop なし)。try/catch で直進にフォールバック。brix は sim_error をパネルに表示 | 関連: LS-20261014-03, LS-20261015-02
+- [FL-20261015-02] failures | 「GAMA と接続」が無言で失敗: 手動 brix がポート占有でも CityIO は :8765 が開けば成功扱い、temma_lab は gama.json 無しで Main.gaml に黙ってフォールバック、.env の既定値と明示指定が区別不能。CityIO がポート占有者・brix 即死をエラーで返し、brix はモデル無し/読込失敗を sim_error に | 関連: FL-20261015-01
+- [LS-20261015-03] lessons | 日次モデルは先読み(GAMA最大速度で先に計算→ブラウザで任意速度・時刻再生)だけを出す。ライブは遅く議論に使えず切替を見せると混乱。brix が day_seq で判定して自動で先読みへ、JS のモード切替は削除 | 関連: SC-20261015-02, FL-20261015-02
+- [SC-20261015-03] successes | temma 再生を下部プレイヤーバー1本に集約(状態はセグメントの塗りで表示、シークバー1本、凡例と重ならない)。スキャン切替前に盤面をシナリオ自動保存→戻すで復元(GAMAまで追従を確認) | 関連: SC-20261015-02, LS-20261015-03
+- [FL-20261015-03] failures | GAMA network 拡張の websocket スレッドが接続ごとに1コアを回し続け、実験破棄後も残る→同じ gama-headless を使い回すと溜まって先読み x54 に低下。再起動で x178。CityIO start は管理下の GAMA を毎回再起動 | 関連: FL-20261015-02, SC-20261015-02
+- [LS-20261015-04] lessons | CityScoPy 認識不良は px/bit(720pで6x6は3.4-4.1)・ガラス反射・ID不一致に分けて取り込みフレームで比較。最大ch+CLAHE+範囲限定+1.5倍で c922 0.9→2.0枚。A4シートが並び順IDで印刷する不具合(mall=3≠35)。ndarray.max(axis=2)は遅い | 関連: LS-20261015-01
