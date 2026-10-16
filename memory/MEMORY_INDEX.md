@@ -128,4 +128,7 @@
 - [SC-20261015-03] successes | temma 再生を下部プレイヤーバー1本に集約(状態はセグメントの塗りで表示、シークバー1本、凡例と重ならない)。スキャン切替前に盤面をシナリオ自動保存→戻すで復元(GAMAまで追従を確認) | 関連: SC-20261015-02, LS-20261015-03
 - [FL-20261015-03] failures | GAMA network 拡張の websocket スレッドが接続ごとに1コアを回し続け、実験破棄後も残る→同じ gama-headless を使い回すと溜まって先読み x54 に低下。再起動で x178。CityIO start は管理下の GAMA を毎回再起動 | 関連: FL-20261015-02, SC-20261015-02
 - [LS-20261015-04] lessons | CityScoPy 認識不良は px/bit(720pで6x6は3.4-4.1)・ガラス反射・ID不一致に分けて取り込みフレームで比較。最大ch+CLAHE+範囲限定+1.5倍で c922 0.9→2.0枚。A4シートが並び順IDで印刷する不具合(mall=3≠35)。ndarray.max(axis=2)は遅い | 関連: LS-20261015-01
+- [SC-20261015-04] successes | 四隅マーカーMALLを3隅で建て、建った後は2隅で保持(layout_held=建っている施設キー)。GAMLにstarts_withは無い→copy_between。split_with "@,x" でキー分解。L2全10実験PASS | 関連: LS-20261015-04, SC-20261015-02
+- [LS-20261015-05] lessons | 展示Mac(macOS26.2)デプロイ: brew python@3.12 は libexpat 不一致で壊れる→uv管理Pythonでvenv。アプリ内ブラウザペインは別ポート通信を止める→本物のChrome(headless+CDP)で確認。Gama.app の gama-headless.sh に実行権限。先読み x527 | 関連: FL-20261015-03
+- [SC-20261015-05] successes | 仮想/実在都市の判定を GEOGRID header context に一本化(JSとbrixが同じ値)。brix は real→real_city Main.gaml+gama_environment/<table>、欠け・食い違いは理由付き sim_error、status に city_kind。展示サーバーで temma_lab→temma_table 統一、テーブル3つに整理(バックアップ済み) | 関連: LS-20261015-05, FL-20261015-02
 - [FL-20261015-04] failures | ThinkPad の .env が別 CityIO に切替わっていたのに気づかず本番 scan を pkill で停止。daemon に死活監視なし→revive 追加。共有PCは daemon.log の watching 先を確認してから触る | 関連: FL-20261014-01
