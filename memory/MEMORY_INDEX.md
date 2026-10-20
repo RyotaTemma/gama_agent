@@ -132,3 +132,8 @@
 - [LS-20261015-05] lessons | 展示Mac(macOS26.2)デプロイ: brew python@3.12 は libexpat 不一致で壊れる→uv管理Pythonでvenv。アプリ内ブラウザペインは別ポート通信を止める→本物のChrome(headless+CDP)で確認。Gama.app の gama-headless.sh に実行権限。先読み x527 | 関連: FL-20261015-03
 - [SC-20261015-05] successes | 仮想/実在都市の判定を GEOGRID header context に一本化(JSとbrixが同じ値)。brix は real→real_city Main.gaml+gama_environment/<table>、欠け・食い違いは理由付き sim_error、status に city_kind。展示サーバーで temma_lab→temma_table 統一、テーブル3つに整理(バックアップ済み) | 関連: LS-20261015-05, FL-20261015-02
 - [FL-20261015-04] failures | ThinkPad の .env が別 CityIO に切替わっていたのに気づかず本番 scan を pkill で停止。daemon に死活監視なし→revive 追加。共有PCは daemon.log の watching 先を確認してから触る | 関連: FL-20261014-01
+- [LS-20261020-01] lessons | 共通乱数: 実行中の seed <- 42 で乱数列は巻き戻る(L2確認)。every(N #cycle) は日の始まり基準に。やり直しの位置がきっかけで違うと発散。ライブは実時間のきっかけ等で同配置でも約1%ずれる→完全一致には回ごとにモデル再読込 | 関連: SC-20261015-02
+- [SC-20261020-01] successes | temma 論文2シナリオ: 北=高齢者/南=子育て、大学生3種(一人暮らし・実家・電車通学、大学はオフィス方式)、指標(旧商店街の利用者・買い物の道のり・モール利用者)、open_areas で題材の区域を限定。L2 新規49件PASS、既存は lookahead_off の既知4件以外PASS | 関連: SC-20261014-01, LS-20261020-02
+- [LS-20261020-02] lessons | 流れを足したら指標に占める割合を測ってから人数を決める(学生43%→27%)。置けば一定数の流れ(モール来街者)は比較指標にならない。GAML に join は無い / run_gaml.sh は出力先頭40行のみ | 関連: SC-20261020-01
+- [LS-20261020-03] lessons | GAMA network拡張のスレッドは while(isAlive){} の空ループで、stop も do disconnect も効かない→JVMごと捨てる。計算1回=新実験を2台(8000/8001)交代で回すと切替3.9s・空回りは1本で頭打ち。init 冒頭でも seed 固定が要る。ただし新しいJVMどうしで結果が2通りに分かれる(原因未特定、約0.4%) | 関連: LS-20261020-01, FL-20261015-03
+- [LS-20261020-04] lessons | GAMA は import 由来の global reflex の順も species の step 順も JVM 起動ごとに変わる→乱数の割り当てが入れ替わり同条件でも結果が2通り。global は action 化して1つの reflex から順に呼ぶ、species は schedules: [] + 管理 species(town_clock)で順を固定→新JVM 5回の丸1日がバイト一致。species 内 write は gama-server に転送されない | 関連: LS-20261020-03
