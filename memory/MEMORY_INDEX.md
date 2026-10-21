@@ -137,3 +137,7 @@
 - [LS-20261020-02] lessons | 流れを足したら指標に占める割合を測ってから人数を決める(学生43%→27%)。置けば一定数の流れ(モール来街者)は比較指標にならない。GAML に join は無い / run_gaml.sh は出力先頭40行のみ | 関連: SC-20261020-01
 - [LS-20261020-03] lessons | GAMA network拡張のスレッドは while(isAlive){} の空ループで、stop も do disconnect も効かない→JVMごと捨てる。計算1回=新実験を2台(8000/8001)交代で回すと切替3.9s・空回りは1本で頭打ち。init 冒頭でも seed 固定が要る。ただし新しいJVMどうしで結果が2通りに分かれる(原因未特定、約0.4%) | 関連: LS-20261020-01, FL-20261015-03
 - [LS-20261020-04] lessons | GAMA は import 由来の global reflex の順も species の step 順も JVM 起動ごとに変わる→乱数の割り当てが入れ替わり同条件でも結果が2通り。global は action 化して1つの reflex から順に呼ぶ、species は schedules: [] + 管理 species(town_clock)で順を固定→新JVM 5回の丸1日がバイト一致。species 内 write は gama-server に転送されない | 関連: LS-20261020-03
+- [FL-20261021-01] failures | 代入文に min:/max: facet を付けて Unknown facet min(宣言専用)→max(min())で解決。advanced_driving は 2025.6.4 で未定義(driving に統一)(resolved) | 関連: SC-20261021-01, LS-20261021-01
+- [LS-20261021-01] lessons | moving スキルはグラフ重みが移動時間の倍率(重み2倍で到着10→20ステップ、goto on:/follow とも)。知覚コストで path_between し follow move_weights: 長さ/速度係数 で物理移動を分離できる(L2実測) | 関連: SC-20261021-01, FL-20261021-01
+- [SC-20261021-01] successes | 自転車利用者の最小モデル(moving+自転車用有向グラフ+知覚コスト経路+move_weights物理速度)L2 5アサートPASS。自転車道の滞在比率0.260(対照0.090、延長比0.083)、実効/希望速度0.893、網離れ0.0m | 関連: LS-20261021-01, FL-20261021-01, KC-004, SC-20260812-05
+- [SC-20261021-02] successes | temma 展示: 印刷モールを全表示モードで商業施設の描画に(3隅置く/2隅維持をJSにも)、auto_run:false+「この街で1日を動かす」ボタン(押下→0.1〜0.5s)、60型TV ?tv=<table>(MIT風レーダー+3D、指標は runs.py indicators())。デプロイ後は CityIO 再起動で GAMA が管理外→stop/kill/start | 関連: LS-20261020-04
