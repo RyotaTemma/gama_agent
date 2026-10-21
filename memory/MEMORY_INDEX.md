@@ -141,3 +141,4 @@
 - [LS-20261021-01] lessons | moving スキルはグラフ重みが移動時間の倍率(重み2倍で到着10→20ステップ、goto on:/follow とも)。知覚コストで path_between し follow move_weights: 長さ/速度係数 で物理移動を分離できる(L2実測) | 関連: SC-20261021-01, FL-20261021-01
 - [SC-20261021-01] successes | 自転車利用者の最小モデル(moving+自転車用有向グラフ+知覚コスト経路+move_weights物理速度)L2 5アサートPASS。自転車道の滞在比率0.260(対照0.090、延長比0.083)、実効/希望速度0.893、網離れ0.0m | 関連: LS-20261021-01, FL-20261021-01, KC-004, SC-20260812-05
 - [SC-20261021-02] successes | temma 展示: 印刷モールを全表示モードで商業施設の描画に(3隅置く/2隅維持をJSにも)、auto_run:false+「この街で1日を動かす」ボタン(押下→0.1〜0.5s)、60型TV ?tv=<table>(MIT風レーダー+3D、指標は runs.py indicators())。デプロイ後は CityIO 再起動で GAMA が管理外→stop/kill/start | 関連: LS-20261020-04
+- [FL-20261021-02] failures | gama-server の expression で begin_run(歩道 create+グラフ再構築)すると compute_virtual_path が全経路 nil で失敗→人が直進して詰まる。init/ステップ内なら正常。begin_run は記録だけ→world_step で建てる | 関連: LS-20261020-04, SC-20261021-02
