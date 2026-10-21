@@ -143,3 +143,5 @@
 - [SC-20261021-02] successes | temma 展示: 印刷モールを全表示モードで商業施設の描画に(3隅置く/2隅維持をJSにも)、auto_run:false+「この街で1日を動かす」ボタン(押下→0.1〜0.5s)、60型TV ?tv=<table>(MIT風レーダー+3D、指標は runs.py indicators())。デプロイ後は CityIO 再起動で GAMA が管理外→stop/kill/start | 関連: LS-20261020-04
 - [FL-20261021-02] failures | gama-server の expression で begin_run(歩道 create+グラフ再構築)すると compute_virtual_path が全経路 nil で失敗→人が直進して詰まる。init/ステップ内なら正常。begin_run は記録だけ→world_step で建てる | 関連: LS-20261020-04, SC-20261021-02
 - [LS-20261021-02] lessons | 卓の基本配置を変えるときは GAMA 環境データ・CityIO の GEOGRID/GEOGRIDDATA・scan_cells をそろえ、最後にスキャナを再起動(起動時に読んだ古い用途で書き戻す)。順序: CityIO更新→scanner_run 再起動→GEOGRIDDATA 再投入 | 関連: SC-20261021-02
+- [SC-20261021-03] successes | temma の大学生が北西角から入る→大学のドア3つが自動配置で北辺に並び、university.shp も L 字だった。shp を 9×5 長方形に、門を南(正門)/西/北の辺中央に固定(entrances の gate 属性)、door_for で正門に 80 m の引力。generate L2 7/7、TemmaCheck 15実験は既知5件以外 FAIL 0。商店街前の学生通行 269→148 | 関連: LS-20261021-03, SC-20261008-01
+- [LS-20261021-03] lessons | 入り方が不自然ならドア位置と建物 shp を描いて確認。自動ドアは同じ辺に並ぶことがある→意味のある門は固定点、最寄り選択で正門にならないなら正門に距離の引力。マス用途の変更時は建物 shp も(LS-20261021-02 の「shp は元々全体」は誤り) | 関連: SC-20261021-03, LS-20261021-02
