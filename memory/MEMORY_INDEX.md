@@ -175,3 +175,4 @@
 - [FL-20261027-01] failures | 茨木 Phase 4 修正: ハック撤去・検査巻き戻し後、9 seed で check_layout 全 0、check_traj 3 本全合格、L2 は seed 3 のみ全合格。交差点領域内停止と自転車の相互待ち(主に駅前3号線)が残る | 関連: FL-20261025-02, LS-20261027-02
 - [LS-20261027-02] lessons | IDM を殺すには max_deceleration=1e6(a 小だけでは s* 項が残る)/加減速は書き出す点で exp_at+二分法、横ずれは進んだ距離比例/相互待ちは「近づく動きだけ止める」+待たせている相手を記録/中心回転の車体は後端が外へ振れる | 関連: FL-20261027-01, LS-20261025-02
 - [SC-20261029-01] successes | temma 商店街の元からある店に入った人が消えていた→店にも inner(3 m 内側)を作り browse 条件を dest.inner != nil に、店内の人は facilities の properties.street_occupants で送り cityscopeJS が施設内の人と同じく描く(data に足すと runs.py/TV の配置キーが汚れる)。L2 6 実験 FAIL 0 | 関連: LS-20261022-03
+- [SC-20261029-02] successes | temma の施設内の人を歩き回り→席に整列して静止に(2.5 m 格子・粗→細の席順で少人数でも全体に散る。北西から行順だとモール北端に一列に固まった)、絵は passenger.sprite を送って固定。L2 6 実験 PASS。run_gaml.sh は先頭 40 行しか見せないので最終 PASS/FAIL 行で判定 | 関連: SC-20261029-01
