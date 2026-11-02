@@ -49,11 +49,16 @@ import tempfile
 import time
 from pathlib import Path
 
-GAMA_APP = os.environ.get("GAMA_APP", "/Applications/Gama 2.app")
+IS_WINDOWS = os.name == "nt"
+GAMA_APP = os.environ.get(
+    "GAMA_APP",
+    os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Gama") if IS_WINDOWS
+    else "/Applications/Gama 2.app",
+)
 HOST = "localhost"
 PORT = int(os.environ.get("GAMA_SERVER_PORT", "6868"))
-SERVER_WS_DIR = "/tmp/gama_server_ws"
-SERVER_LOG = "/tmp/gama_server.log"
+SERVER_WS_DIR = os.path.join(tempfile.gettempdir(), "gama_server_ws")
+SERVER_LOG = os.path.join(tempfile.gettempdir(), "gama_server.log")
 LINT_EXPERIMENT = "__gama_lint_no_such_experiment__"
 
 
@@ -154,35 +159,57 @@ def server_alive() -> bool:
 
 
 def start_server() -> None:
-    headless = Path(GAMA_APP) / "Contents/headless/gama-headless.sh"
+    if IS_WINDOWS:
+        # Windows版GAMAは <GAMA>/headless/gama-headless.bat
+        headless = Path(GAMA_APP) / "headless/gama-headless.bat"
+    else:
+        headless = Path(GAMA_APP) / "Contents/headless/gama-headless.sh"
     if not headless.is_file():
-        print(f"ERROR: gama-headless.sh not found under: {GAMA_APP}", file=sys.stderr)
-        print("       set GAMA_APP env var to your GAMA .app path.", file=sys.stderr)
+        print(f"ERROR: {headless.name} not found under: {GAMA_APP}", file=sys.stderr)
+        print("       set GAMA_APP env var to your GAMA install path.", file=sys.stderr)
         sys.exit(2)
     os.makedirs(SERVER_WS_DIR, exist_ok=True)
     log = open(SERVER_LOG, "ab")
     # 注意: 必ず cwd をheadlessディレクトリにして相対パスで起動する。
     # gama-headless.sh は自身のパスにスペース("Gama 2.app")が含まれると
     # 内部の未クオート変数で壊れるため、絶対パス起動は不可。
-    subprocess.Popen(
-        ["bash", "./gama-headless.sh", "-ws", SERVER_WS_DIR, "-socket", str(PORT)],
-        cwd=str(headless.parent),
-        stdout=log, stderr=log,
-        start_new_session=True,  # 呼び出し元が死んでも常駐を続ける
-    )
+    # (.batも ..\plugins 等をcwd基準で参照する)
+    if IS_WINDOWS:
+        subprocess.Popen(
+            ["cmd", "/c", r".\gama-headless.bat", "-ws", SERVER_WS_DIR, "-socket", str(PORT)],
+            cwd=str(headless.parent),
+            stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+            # 呼び出し元(hook等)が終わっても常駐を続ける
+            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS,
+        )
+    else:
+        subprocess.Popen(
+            ["bash", "./gama-headless.sh", "-ws", SERVER_WS_DIR, "-socket", str(PORT)],
+            cwd=str(headless.parent),
+            stdout=log, stderr=log,
+            start_new_session=True,  # 呼び出し元が死んでも常駐を続ける
+        )
     print(f"(GAMAサーバーを起動中... 初回のみ約20秒。port {PORT})", file=sys.stderr)
-    deadline = time.time() + 90
+    deadline = time.time() + 180  # Windowsのコールドブートは90秒近くかかることがある
     while time.time() < deadline:
         if server_alive():
             time.sleep(1.0)  # LISTEN直後の受け入れ安定待ち
             return
         time.sleep(1.0)
-    print("ERROR: GAMAサーバーが90秒以内に起動しませんでした。"
+    print("ERROR: GAMAサーバーが180秒以内に起動しませんでした。"
           f"ログ: {SERVER_LOG}", file=sys.stderr)
     sys.exit(2)
 
 
 def stop_server() -> None:
+    if IS_WINDOWS:
+        # javaプロセスのコマンドラインに含まれるworkspaceパスで特定して止める
+        ps = ("Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "
+              f"'*{SERVER_WS_DIR}*' -and $_.CommandLine -like '*-socket*' }} | "
+              "ForEach-Object { Stop-Process -Id $_.ProcessId -Force }")
+        subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=False)
+        print("GAMAサーバーに停止シグナルを送りました。")
+        return
     subprocess.run(["pkill", "-f", f"gama-headless.sh -ws {SERVER_WS_DIR}"],
                    check=False)
     subprocess.run(["pkill", "-f", f"socket {PORT}"], check=False)
@@ -236,8 +263,45 @@ def build_mirror(model: Path) -> tuple[Path, Path, Path]:
         for entry in d.iterdir():
             dst = root / entry.relative_to(anchor)
             if not os.path.lexists(dst):
-                os.symlink(entry.resolve(), dst)
+                link_back(entry.resolve(), dst)
     return root, anchor, root / model.relative_to(anchor)
+
+
+def link_back(src: Path, dst: Path) -> None:
+    """Symlink dst -> src. Windows without symlink privilege falls back to a
+    junction (folders) or a hard link / copy (files)."""
+    try:
+        os.symlink(src, dst, target_is_directory=src.is_dir())
+        return
+    except OSError:
+        if not IS_WINDOWS:
+            raise
+    if src.is_dir():
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(dst), str(src)],
+                       check=True, stdout=subprocess.DEVNULL)
+    else:
+        try:
+            os.link(src, dst)
+        except OSError:
+            shutil.copyfile(src, dst)
+
+
+def remove_mirror(root: Path) -> None:
+    """Delete the mirror without ever descending into links back to the project."""
+    for dirpath, dirnames, _ in os.walk(root):
+        for name in list(dirnames):
+            p = os.path.join(dirpath, name)
+            if os.path.islink(p) or _is_reparse_point(p):
+                os.unlink(p) if os.path.islink(p) else os.rmdir(p)  # link only
+                dirnames.remove(name)
+    shutil.rmtree(root, ignore_errors=True)
+
+
+def _is_reparse_point(p: str) -> bool:
+    try:
+        return bool(os.lstat(p).st_file_attributes & 0x400)  # FILE_ATTRIBUTE_REPARSE_POINT
+    except (OSError, AttributeError):
+        return False
 
 
 # --- lint本体 ---------------------------------------------------------------
@@ -265,7 +329,7 @@ def lint(model_path: str, as_json: bool = False) -> int:
         finally:
             ws.close()
     finally:
-        shutil.rmtree(root, ignore_errors=True)  # removes links, not their targets
+        remove_mirror(root)  # removes links, not their targets
 
     content = reply.get("content")
 
@@ -282,6 +346,8 @@ def lint(model_path: str, as_json: bool = False) -> int:
         errors = content.get("errors", [])
         # 同一エラーの重複を除去し、ミラーのパスを元のプロジェクトのパスに戻す
         mirror_paths = {str(root), os.path.realpath(root)}
+        # Windowsではエラー位置が file:/C:/... のようにスラッシュ区切りで返ることがある
+        mirror_paths |= {m.replace("\\", "/") for m in mirror_paths}
         seen, uniq = set(), []
         for e in errors:
             key = (e.get("starting_at_line"), e.get("message"))
@@ -313,6 +379,10 @@ def lint(model_path: str, as_json: bool = False) -> int:
 
 
 def main() -> None:
+    if IS_WINDOWS:
+        # Git Bash等のUTF-8端末で日本語が化けないように
+        for stream in (sys.stdout, sys.stderr):
+            stream.reconfigure(encoding="utf-8")
     args = [a for a in sys.argv[1:]]
     if not args:
         print(__doc__)

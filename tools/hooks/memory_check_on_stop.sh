@@ -5,8 +5,28 @@
 
 set -u
 
+# python3 が使えない環境(WindowsのStoreスタブ等)では python を使う
+PY=python3
+case "$(command -v python3 2>/dev/null)" in ""|*WindowsApps*) PY=python ;; esac
+
+# jq が無い環境(Windows既定)では python でJSONを読む
+json_get() {
+	if command -v jq >/dev/null 2>&1; then
+		jq -r "$1"
+	else
+		"$PY" -c 'import json,sys
+d=json.load(sys.stdin)
+for path in sys.argv[1:]:
+    v=d
+    for k in path.split("."):
+        v=v.get(k) if isinstance(v,dict) else None
+    if v not in (None,""):
+        print(str(v).lower() if isinstance(v,bool) else v); break' "${@:2}"
+	fi
+}
+
 INPUT=$(cat)
-ACTIVE=$(printf '%s' "$INPUT" | jq -r '.stop_hook_active // false')
+ACTIVE=$(printf '%s' "$INPUT" | json_get '.stop_hook_active // false' stop_hook_active)
 if [ "$ACTIVE" = "true" ]; then
 	exit 0
 fi

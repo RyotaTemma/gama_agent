@@ -23,8 +23,8 @@
 
 set -u
 
-GAMA_APP="${GAMA_APP:-/Applications/Gama 2.app}"
-HEADLESS_DIR="$GAMA_APP/Contents/headless"
+# GAMA_APP / HEADLESS_DIR / gama_headless などのOS差分は gama_env.sh で吸収
+. "$(dirname "$0")/gama_env.sh"
 
 MODEL="${1:-}"
 EXP="${2:-}"
@@ -37,9 +37,9 @@ fi
 if [ ! -f "$MODEL" ]; then
 	echo "ERROR: model file not found: $MODEL" >&2; exit 2
 fi
-if [ ! -f "$HEADLESS_DIR/gama-headless.sh" ]; then
-	echo "ERROR: gama-headless.sh not found under: $GAMA_APP" >&2
-	echo "       set GAMA_APP to your GAMA .app path." >&2; exit 2
+if [ ! -f "$HEADLESS_DIR/$HEADLESS_LAUNCHER" ]; then
+	echo "ERROR: $HEADLESS_LAUNCHER not found under: $GAMA_APP" >&2
+	echo "       set GAMA_APP to your GAMA install path." >&2; exit 2
 fi
 
 # --- ガード1: experimentの存在と型を確認(gui実行はハングするため拒否) ---
@@ -60,7 +60,7 @@ WS=$(mktemp -d /tmp/gama_run_ws.XXXXXX)
 LOG=$(mktemp /tmp/gama_run_log.XXXXXX)
 
 echo "RUN : $MODEL (experiment: $EXP, timeout: ${TIMEOUT}s)"
-( cd "$HEADLESS_DIR" && bash ./gama-headless.sh -ws "$WS" -batch "$EXP" "$MODEL_ABS" ) \
+gama_headless -ws "$(to_native "$WS")" -batch "$EXP" "$(to_native "$MODEL_ABS")" \
 	> "$LOG" 2>&1 &
 PID=$!
 
@@ -68,9 +68,7 @@ PID=$!
 ELAPSED=0
 while kill -0 "$PID" 2>/dev/null; do
 	if [ "$ELAPSED" -ge "$TIMEOUT" ]; then
-		pkill -TERM -P "$PID" 2>/dev/null; kill -TERM "$PID" 2>/dev/null
-		sleep 2
-		pkill -KILL -P "$PID" 2>/dev/null; kill -KILL "$PID" 2>/dev/null
+		kill_gama "$PID" "$WS"
 		echo "TIMEOUT: ${TIMEOUT}秒以内に終了せずプロセスを強制終了しました(ハングの可能性)。"
 		echo "  ログ: $LOG"
 		rm -rf "$WS"
