@@ -22,6 +22,24 @@ GAMLコードの生成・デバッグ・レビュー・リファクタリング�
 
 ## セットアップ (初回のみ)
 
+### Windows の場合
+
+macOS と同じツールが Git Bash 上で動く(`tools/gama_env.sh` と `gama_lint.py` がOS差分を吸収)。
+
+- GAMA 2025.6.4 を既定の `%LOCALAPPDATA%\Programs\Gama` に入れる(別の場所なら環境変数 `GAMA_APP`)
+- Python 3.9+ と Git for Windows(Git Bash)。jq は不要
+- `python3` が Microsoft Store のスタブ(何も実行されない)になっている場合は、
+  Git Bash で `~/bin/python3` に `exec python "$@"` だけのシムを置くか、`python3` を `python` に読み替える
+- **リポジトリは短いパスに置く**(例: `C:\Users\<you>\gama_agent`)。公式モデルは階層が深く、
+  Windows の260文字制限に当たるとIndex生成が失敗する
+- 公式モデルは GAMA 本体に同梱されているので、手順1は次の1行で済む:
+
+```bash
+python3 tools/extract_bundled_models.py   # plugins/*.jar から knowledge/source/ へ展開(約450ファイル)
+```
+
+- GAMAサーバーのコールドブートは macOS より遅い(実測約90秒)。2回目以降の lint は1秒未満
+
 ### 1. 公式モデルを配置する
 
 GAMA 2025.6.4 の Library models / Test models / Plugin models を `knowledge/source/` 以下にコピーする。

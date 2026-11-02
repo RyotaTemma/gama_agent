@@ -21,8 +21,9 @@
 
 set -u
 
-GAMA_APP="${GAMA_APP:-/Applications/Gama 2.app}"
-HEADLESS="$GAMA_APP/Contents/headless/gama-headless.sh"
+# GAMA_APP / HEADLESS_DIR / gama_headless などのOS差分は gama_env.sh で吸収
+. "$(dirname "$0")/gama_env.sh"
+HEADLESS="$HEADLESS_DIR/$HEADLESS_LAUNCHER"
 
 MODEL="${1:-}"
 EXP="${2:-}"
@@ -36,8 +37,8 @@ if [ ! -f "$MODEL" ]; then
 	exit 2
 fi
 if [ ! -f "$HEADLESS" ]; then
-	echo "ERROR: gama-headless.sh not found at: $HEADLESS" >&2
-	echo "       set GAMA_APP to your GAMA .app path." >&2
+	echo "ERROR: $HEADLESS_LAUNCHER not found at: $HEADLESS" >&2
+	echo "       set GAMA_APP to your GAMA install path." >&2
 	exit 2
 fi
 
@@ -65,7 +66,7 @@ XML_OUT=$(mktemp /tmp/gama_validate_xml.XXXXXX)
 LOG=$(mktemp /tmp/gama_validate_log.XXXXXX)
 
 # ヘッドレスはCWD依存があるため headless ディレクトリで実行する
-( cd "$GAMA_APP/Contents/headless" && bash ./gama-headless.sh -ws "$WS" -xml "$EXP" "$MODEL_ABS" "$XML_OUT" ) \
+gama_headless -ws "$(to_native "$WS")" -xml "$EXP" "$(to_native "$MODEL_ABS")" "$(to_native "$XML_OUT")" \
 	> "$LOG" 2>&1
 
 if grep -q "didn't compile" "$LOG"; then

@@ -7,6 +7,8 @@
 
 - GAMA Platform 2025.6.4 が `/Applications/Gama 2.app` にインストールされていること
   (別の場所なら環境変数 `GAMA_APP` で指定: `GAMA_APP="/path/to/Gama.app" bash tools/...`)
+- Windows では `%LOCALAPPDATA%\Programs\Gama` が既定。`bash tools/...` は Git Bash から実行する
+  (OS差分は `tools/gama_env.sh`。初回のサーバー起動は約90秒)
 - 1回の実行に**最低20秒**かかる(JVM+全プラグインのコールドブート)。連続で何度も叩かず、
   修正をまとめてから検証する
 
